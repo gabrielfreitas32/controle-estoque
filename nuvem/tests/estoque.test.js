@@ -182,3 +182,18 @@ test('ranking dos últimos 7 e 30 dias: janela corrida com hoje incluído', asyn
   for (const per of ['7d', '30d']) assert.equal((await e.ranking(per)).unidades, 3);
   await assert.rejects(e.ranking('15d'), (x) => x.codigo === 'DADO_INVALIDO');
 });
+
+test('ranking: totais contam todos os produtos, não só os 100 da lista', async () => {
+  const db = d1Simulado();
+  const e = criarEstoque(db);
+  for (let i = 1; i <= 105; i++) {
+    await e.criarProduto({ ean: String(1000 + i), nome: 'P' + i, saldo: 5, preco_custo: '1,00' }, 'ana');
+    await e.movimentar({ tipo: 'saida', codigo: String(1000 + i), quantidade: 1, usuario: 'ana' });
+  }
+  const r = await e.ranking('30d', true);
+  assert.equal(r.produtos.length, 100);
+  assert.equal(r.produtos_vendidos, 105);
+  assert.equal(r.unidades, 105);
+  assert.equal(r.valor_total_custo_centavos, 105 * 100);
+  assert.equal((await e.ranking('30d', false)).valor_total_custo_centavos, undefined);
+});

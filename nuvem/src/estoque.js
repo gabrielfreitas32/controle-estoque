@@ -190,13 +190,20 @@ export function criarEstoque(db, { fuso = -180 } = {}) {
         FROM movimentacoes m LEFT JOIN produtos p ON p.ean = m.produto_ean
         WHERE m.tipo = 'saida' AND m.estornado_por IS NULL AND m.criado_em >= ? AND m.criado_em < ?
         GROUP BY m.produto_ean ORDER BY unidades DESC, nome COLLATE NOCASE LIMIT 100`, lim.inicio, lim.fim);
+      // Totais sobre TODAS as saídas do período (a lista acima mostra só os 100 primeiros).
+      const tot = await um(`SELECT COALESCE(SUM(-m.quantidade), 0) AS unidades, COUNT(DISTINCT m.produto_ean) AS produtos,
+          COALESCE(SUM(-m.quantidade * COALESCE(p.preco_custo_centavos, 0)), 0) AS valor,
+          COUNT(DISTINCT CASE WHEN COALESCE(p.preco_custo_centavos, 0) = 0 THEN m.produto_ean END) AS sem_custo
+        FROM movimentacoes m LEFT JOIN produtos p ON p.ean = m.produto_ean
+        WHERE m.tipo = 'saida' AND m.estornado_por IS NULL AND m.criado_em >= ? AND m.criado_em < ?`, lim.inicio, lim.fim);
       const porDia = await todos(`SELECT strftime('%Y-%m-%d', criado_em / 1000, 'unixepoch', ?) AS dia, SUM(-quantidade) AS unidades
         FROM movimentacoes WHERE tipo = 'saida' AND estornado_por IS NULL AND criado_em >= ? AND criado_em < ? GROUP BY dia ORDER BY dia`,
       `${fuso} minutes`, lim.inicio, lim.fim);
       return {
         periodo: lim.periodo, inicio: lim.inicio, fim: lim.fim,
-        unidades: produtos.reduce((s, p) => s + p.unidades, 0),
-        produtos_vendidos: produtos.length,
+        unidades: tot.unidades,
+        produtos_vendidos: tot.produtos,
+        ...(comCusto ? { valor_total_custo_centavos: tot.valor, produtos_sem_custo: tot.sem_custo } : {}),
         anterior: { unidades: anterior.unidades },
         produtos: produtos.map((p) => ({ ean: p.ean, nome: p.nome, unidades: p.unidades, ...(comCusto ? { valor_custo_centavos: p.unidades * p.custo, sem_custo: p.custo === 0 } : {}) })),
         por_dia: porDia,

@@ -29,8 +29,8 @@ async function ranking() {
   $('#rTit').textContent = tituloPeriodo(r) + '  ·  comparado com ' + R_COMPARA[r.periodo];
   const topo = r.produtos[0];
   const adm0 = ehAdmin();
-  const valor = adm0 ? r.produtos.reduce((s, p) => s + p.valor_custo_centavos, 0) : 0;
-  const semCusto = adm0 ? r.produtos.filter((p) => p.sem_custo).length : 0;
+  const valor = adm0 ? (r.valor_total_custo_centavos ?? r.produtos.reduce((s, p) => s + p.valor_custo_centavos, 0)) : 0;
+  const semCusto = adm0 ? (r.produtos_sem_custo ?? r.produtos.filter((p) => p.sem_custo).length) : 0;
   // Dois números no topo, sem cartões: unidades e valor. O mais vendido já é a linha 1 da tabela.
   $('#rCards').innerHTML =
     `<div class="kpi"><div class="k">Unidades vendidas</div><div class="n">${r.unidades}</div>${variacao(r.unidades, r.anterior.unidades)} <span class="var">· ${r.produtos_vendidos} produto(s) diferentes</span></div>` +
@@ -58,6 +58,7 @@ async function ranking() {
   $('#rTab').innerHTML = '<tr><th>#</th><th>Produto</th><th class="barra"></th><th class="num">Unidades</th>' + (adm ? '<th class="num">Valor (custo)</th>' : '') + '</tr>' +
     (r.produtos.map((p, i) => `<tr><td class="pos p${i + 1}">${i + 1}</td><td><span class="p">${esc(p.nome)}</span><span class="sub">${esc(p.ean)}</span><i class="barra-cel" style="width:${Math.round((p.unidades / max) * 100)}%"></i></td><td class="barra"><i style="width:${Math.round((p.unidades / max) * 100)}%"></i></td><td class="num saldo">${p.unidades}</td>${adm ? '<td class="num">' + (p.sem_custo ? '<span class="semcusto">sem custo</span>' : reais(p.valor_custo_centavos)) + '</td>' : ''}</tr>`).join('')
       || `<tr><td colspan="${adm ? 5 : 4}" class="note">Nenhuma saída neste período ainda.</td></tr>`);
+  if (r.produtos_vendidos > r.produtos.length) $('#rTab').insertAdjacentHTML('beforeend', `<tr><td colspan="${adm ? 5 : 4}" class="note">Mostrando os ${r.produtos.length} mais vendidos de ${r.produtos_vendidos} produtos. Os totais acima contam todos.</td></tr>`);
 }
 
 $('#rPer').onclick = (e) => {
