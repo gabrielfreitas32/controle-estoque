@@ -1,0 +1,32 @@
+// A nuvem roda em UTC. Aqui o "hoje", a semana e o mês são calculados no fuso da empresa (padrão: Brasília, UTC-3).
+const MIN = 60_000;
+
+// Data "de parede" no fuso: um Date cujos campos UTC são a data/hora local.
+const local = (ms, fuso) => new Date(ms + fuso * MIN);
+// Converte uma data de parede (ano, mês, dia) de volta para o instante real em ms.
+const instante = (ano, mes, dia, fuso) => Date.UTC(ano, mes, dia) - fuso * MIN;
+
+export function inicioDoDia(agora, fuso) {
+  const d = local(agora, fuso);
+  return instante(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), fuso);
+}
+
+// Mesmas regras do servidor local: período atual e o anterior cobrindo o mesmo tempo já decorrido.
+export function periodosRanking(periodo, agora, fuso) {
+  const d = local(agora, fuso);
+  const a = d.getUTCFullYear(), m = d.getUTCMonth(), dia = d.getUTCDate();
+  let inicio, anteriorInicio;
+  if (periodo === 'hoje') {
+    inicio = instante(a, m, dia, fuso);
+    anteriorInicio = instante(a, m, dia - 1, fuso);
+  } else if (periodo === 'semana') {
+    const desdeSegunda = (d.getUTCDay() + 6) % 7;
+    inicio = instante(a, m, dia - desdeSegunda, fuso);
+    anteriorInicio = instante(a, m, dia - desdeSegunda - 7, fuso);
+  } else if (periodo === 'mes') {
+    inicio = instante(a, m, 1, fuso);
+    anteriorInicio = instante(a, m - 1, 1, fuso);
+  } else return null;
+  const decorrido = agora - inicio;
+  return { periodo, inicio, fim: agora + 1, anteriorInicio, anteriorFim: Math.min(inicio, anteriorInicio + decorrido + 1) };
+}

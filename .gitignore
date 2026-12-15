@@ -1,0 +1,33 @@
+# Dados reais e backups (nunca subir para o GitHub)
+backend/data/
+*.db
+*.db-wal
+*.db-shm
+backup-estoque-*.json
+estoque-*.csv
+
+# Segredos e configurações locais
+.env
+.env.*
+!.env.example
+
+# Dependências e sistema
+node_modules/
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Nuvem (Cloudflare): dados copiados do banco e arquivos da ferramenta
+nuvem/dados-migracao.sql
+nuvem/node_modules/
+nuvem/.wrangler/
+nuvem/.dev.vars
+nuvem/publicar-log.txt
+
+# Capturas de revisão do Impeccable (geradas)
+.impeccable/review/
+
+# Arquivos locais da operação (não vão para o repositório público)
+backend/Balanço.txt
+servidor-log.txt
+nuvem/npm

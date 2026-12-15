@@ -1,0 +1,15 @@
+{
+  "name": "controle-estoque-nuvem",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Controle de Estoque na nuvem (Cloudflare Workers + D1)",
+  "scripts": {
+    "test": "node --disable-warning=ExperimentalWarning --test",
+    "deploy": "wrangler deploy",
+    "exportar": "node --disable-warning=ExperimentalWarning scripts/exportar-para-nuvem.js"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}

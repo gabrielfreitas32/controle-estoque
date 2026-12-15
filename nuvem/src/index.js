@@ -1,0 +1,147 @@
+// Controle de Estoque na nuvem: rotas da API (/api/...) com login e permissões.
+// As telas (pasta frontend) são entregues pela própria Cloudflare (env.ASSETS).
+import { ErroNegocio } from './erros.js';
+import { criarEstoque } from './estoque.js';
+import { criarUsuarios } from './usuarios.js';
+import { criarToken, verificarToken } from './auth.js';
+
+const ADMIN = ['admin'];
+const TODOS = ['admin', 'operador'];
+const MAX_CORPO = 1_000_000;
+
+const json = (status, dados) => new Response(JSON.stringify(dados ?? {}), {
+  status,
+  headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' },
+});
+
+// Rotas: [método, caminho com :parâmetros, opções, função]
+function rotas(estoque, usuarios, env) {
+  const tokenHoras = Number(env.TOKEN_HORAS || 12);
+  const lista = [];
+  const r = (metodo, caminho, opcoes, fn) => {
+    const nomes = [];
+    const re = new RegExp('^' + caminho.replace(/:[a-z]+/gi, (m) => { nomes.push(m.slice(1)); return '([^/]+)'; }) + '$');
+    lista.push({ metodo, re, nomes, opcoes, fn });
+  };
+
+  r('GET', '/api/saude', { publico: true }, () => ({ ok: true }));
+  r('POST', '/api/auth/login', { publico: true }, async ({ body, ip }) => {
+    await limiteTentativas(env.DB, 'login:' + ip);
+    const u = await usuarios.autenticar(body.nome, body.senha);
+    if (!u) {
+      await registrarErro(env.DB, 'login:' + ip);
+      throw new ErroNegocio('Usuário ou senha incorretos.', { status: 401, codigo: 'LOGIN_INVALIDO' });
+    }
+    await env.DB.prepare('DELETE FROM tentativas_login WHERE chave = ?').bind('login:' + ip).run();
+    return { token: await criarToken({ sub: u.id }, env.JWT_SECRET, tokenHoras), usuario: { nome: u.nome, perfil: u.perfil } };
+  });
+  r('POST', '/api/auth/senha', {}, async ({ body, usuario }) => {
+    const chave = 'senha:' + usuario.id;
+    await limiteTentativas(env.DB, chave);
+    try {
+      const res = await usuarios.alterarMinhaSenha(usuario.id, body.atual, body.nova);
+      await env.DB.prepare('DELETE FROM tentativas_login WHERE chave = ?').bind(chave).run();
+      return res;
+    } catch (e) {
+      if (e.codigo === 'SENHA_ATUAL_INCORRETA') await registrarErro(env.DB, chave);
+      throw e;
+    }
+  });
+  r('GET', '/api/auth/eu', {}, ({ usuario }) => ({ nome: usuario.nome, perfil: usuario.perfil }));
+
+  r('GET', '/api/produtos', {}, ({ usuario }) => estoque.listarProdutos(usuario.perfil === 'admin'));
+  r('GET', '/api/ranking', {}, ({ query, usuario }) => estoque.ranking(query.periodo || 'hoje', usuario.perfil === 'admin'));
+  r('GET', '/api/resumo', {}, ({ usuario }) => estoque.resumoEstoque(usuario.perfil === 'admin'));
+  r('POST', '/api/produtos', { perfis: ADMIN, status: 201 }, ({ body, usuario }) => estoque.criarProduto(body, usuario.nome));
+  r('PUT', '/api/produtos/:ean', { perfis: ADMIN }, ({ params, body, usuario }) => estoque.atualizarProduto(params.ean, body, usuario.nome));
+  r('DELETE', '/api/produtos/:ean', { perfis: ADMIN }, ({ params }) => estoque.excluirProduto(params.ean));
+
+  r('GET', '/api/kits', {}, () => estoque.listarKits());
+  r('POST', '/api/kits', { perfis: ADMIN, status: 201 }, ({ body }) => estoque.criarKit(body));
+  r('DELETE', '/api/kits/:codigo', { perfis: ADMIN }, ({ params }) => estoque.excluirKit(params.codigo));
+
+  r('POST', '/api/movimentacoes', { perfis: TODOS }, ({ body, usuario }) => estoque.movimentar({ ...body, usuario: usuario.nome }));
+  r('POST', '/api/movimentacoes/:id/estorno', { perfis: ADMIN }, ({ params, body, usuario }) => estoque.estornar(params.id, body.motivo, usuario.nome));
+  r('POST', '/api/movimentacoes/:id/desfazer', { perfis: TODOS }, ({ params, usuario }) => estoque.desfazer(params.id, usuario.nome));
+  r('GET', '/api/movimentacoes', {}, ({ query }) => estoque.listarMovimentacoes(query));
+
+  r('POST', '/api/inventario', { perfis: ADMIN }, ({ body, usuario }) => estoque.aplicarInventario(body.contagens, usuario.nome));
+  r('GET', '/api/inventario/contagem', { perfis: ADMIN }, () => estoque.contagemAtual());
+  r('POST', '/api/inventario/contagem', { perfis: ADMIN }, ({ body, usuario }) => estoque.contarItem({ codigo: body.codigo, delta: body.delta ?? 1, usuario: usuario.nome }));
+  r('DELETE', '/api/inventario/contagem', { perfis: ADMIN }, () => estoque.zerarContagem());
+  r('POST', '/api/inventario/contagem/aplicar', { perfis: ADMIN }, ({ usuario }) => estoque.aplicarContagem(usuario.nome));
+
+  r('GET', '/api/usuarios', { perfis: ADMIN }, () => usuarios.listar());
+  r('POST', '/api/usuarios', { perfis: ADMIN, status: 201 }, ({ body }) => usuarios.criar(body));
+  r('PUT', '/api/usuarios/:id/senha', { perfis: ADMIN }, ({ params, body }) => usuarios.definirSenha(Number(params.id), body.nova));
+  r('PUT', '/api/usuarios/:id/ativo', { perfis: ADMIN }, ({ params, body, usuario: eu }) => usuarios.definirAtivo(Number(params.id), !!body.ativo, eu.id));
+  return lista;
+}
+
+// 5 erros em 15 minutos bloqueiam por 15 minutos (guardado no banco: vale para todos os servidores da Cloudflare).
+async function limiteTentativas(db, chave) {
+  const t = await db.prepare('SELECT * FROM tentativas_login WHERE chave = ?').bind(chave).first();
+  if (t && t.bloqueado_ate > Date.now()) throw new ErroNegocio('Muitas tentativas. Aguarde alguns minutos e tente novamente.', { status: 429, codigo: 'MUITAS_TENTATIVAS' });
+}
+async function registrarErro(db, chave) {
+  const agora = Date.now();
+  const t = await db.prepare('SELECT * FROM tentativas_login WHERE chave = ?').bind(chave).first();
+  const n = (t && t.janela > agora ? t.n : 0) + 1;
+  await db.prepare('INSERT INTO tentativas_login (chave, n, janela, bloqueado_ate) VALUES (?, ?, ?, ?) ON CONFLICT (chave) DO UPDATE SET n = excluded.n, janela = excluded.janela, bloqueado_ate = excluded.bloqueado_ate')
+    .bind(chave, n, agora + 15 * 60_000, n >= 5 ? agora + 15 * 60_000 : 0).run();
+}
+
+async function lerCorpo(request) {
+  const bruto = (await request.text()).trim();
+  if (bruto.length > MAX_CORPO) throw new ErroNegocio('Requisição grande demais.', { status: 413, codigo: 'GRANDE_DEMAIS' });
+  if (!bruto) return {};
+  let dados;
+  try { dados = JSON.parse(bruto); } catch { dados = null; }
+  if (dados === null || typeof dados !== 'object' || Array.isArray(dados)) throw new ErroNegocio('Corpo da requisição inválido (esperado um objeto JSON).', { status: 400, codigo: 'JSON_INVALIDO' });
+  return dados;
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
+    try {
+      if (!env.JWT_SECRET || env.JWT_SECRET.length < 32) {
+        return json(500, { erro: 'Servidor sem JWT_SECRET configurado. Veja docs/nuvem-cloudflare.md.', codigo: 'CONFIGURACAO' });
+      }
+      const fuso = Number(env.FUSO_MINUTOS ?? -180);
+      const estoque = criarEstoque(env.DB, { fuso });
+      const usuarios = criarUsuarios(env.DB);
+      let achada = null, existe = false, params = {};
+      for (const rota of rotas(estoque, usuarios, env)) {
+        const m = rota.re.exec(url.pathname);
+        if (!m) continue;
+        existe = true;
+        if (rota.metodo !== request.method) continue;
+        try { rota.nomes.forEach((n, i) => { params[n] = decodeURIComponent(m[i + 1]); }); } catch {
+          throw new ErroNegocio('Endereço inválido.', { status: 400, codigo: 'DADO_INVALIDO' });
+        }
+        achada = rota;
+        break;
+      }
+      if (!achada) return json(existe ? 405 : 404, { erro: existe ? 'Método não permitido.' : 'Rota não encontrada.', codigo: existe ? 'METODO' : 'ROTA' });
+
+      let usuario = null;
+      if (!achada.opcoes.publico) {
+        const m = /^Bearer (.+)$/.exec(request.headers.get('Authorization') || '');
+        const dados = m && await verificarToken(m[1], env.JWT_SECRET);
+        usuario = dados && await usuarios.porId(dados.sub); // consulta o banco: perfil e "ativo" valem na hora
+        if (!usuario) return json(401, { erro: 'Faça login para continuar.', codigo: 'NAO_AUTENTICADO' });
+        if (achada.opcoes.perfis && !achada.opcoes.perfis.includes(usuario.perfil)) return json(403, { erro: 'Você não tem permissão para esta ação.', codigo: 'SEM_PERMISSAO' });
+      }
+      const body = ['POST', 'PUT', 'PATCH'].includes(request.method) ? await lerCorpo(request) : {};
+      const ip = request.headers.get('CF-Connecting-IP') || 'local';
+      const dados = await achada.fn({ body, params, query: Object.fromEntries(url.searchParams), usuario, ip });
+      return json(achada.opcoes.status || 200, dados);
+    } catch (e) {
+      if (e instanceof ErroNegocio) return json(e.status, { erro: e.message, codigo: e.codigo });
+      console.error('Erro inesperado:', e && e.stack || e);
+      return json(500, { erro: 'Erro interno do servidor.', codigo: 'ERRO_INTERNO' });
+    }
+  },
+};

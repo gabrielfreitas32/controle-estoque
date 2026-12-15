@@ -1,0 +1,836 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-10-16T02:30:15+00:00",
+  "title": "Design System: Controle de Estoque",
+  "extensions": {
+    "colorMeta": {
+      "ground": {
+        "role": "neutral",
+        "displayName": "Cool Paper",
+        "tonalRamp": [
+          "#0a0b10",
+          "#12141c",
+          "#1f2330",
+          "#5c6176",
+          "#8f94aa",
+          "#d3d6e4",
+          "#e8eaf3",
+          "#f5f6fb"
+        ],
+        "note": "Light page ground; theme-color meta."
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "White Surface",
+        "tonalRamp": [
+          "#0a0b10",
+          "#12141c",
+          "#1f2330",
+          "#5c6176",
+          "#8f94aa",
+          "#d3d6e4",
+          "#e8eaf3",
+          "#f5f6fb"
+        ]
+      },
+      "surface-raised": {
+        "role": "neutral",
+        "displayName": "Raised Surface",
+        "tonalRamp": [
+          "#0a0b10",
+          "#12141c",
+          "#1f2330",
+          "#5c6176",
+          "#8f94aa",
+          "#d3d6e4",
+          "#e8eaf3",
+          "#f5f6fb"
+        ]
+      },
+      "surface-pressed": {
+        "role": "neutral",
+        "displayName": "Pressed Surface",
+        "tonalRamp": [
+          "#0a0b10",
+          "#12141c",
+          "#1f2330",
+          "#5c6176",
+          "#8f94aa",
+          "#d3d6e4",
+          "#e8eaf3",
+          "#f5f6fb"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "tonalRamp": [
+          "#0a0b10",
+          "#12141c",
+          "#1f2330",
+          "#5c6176",
+          "#8f94aa",
+          "#d3d6e4",
+          "#e8eaf3",
+          "#f5f6fb"
+        ]
+      },
+      "line-strong": {
+        "role": "neutral",
+        "displayName": "Strong Hairline",
+        "tonalRamp": [
+          "#0a0b10",
+          "#12141c",
+          "#1f2330",
+          "#5c6176",
+          "#8f94aa",
+          "#d3d6e4",
+          "#e8eaf3",
+          "#f5f6fb"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Midnight Ink",
+        "tonalRamp": [
+          "#0a0b10",
+          "#12141c",
+          "#1f2330",
+          "#5c6176",
+          "#8f94aa",
+          "#d3d6e4",
+          "#e8eaf3",
+          "#f5f6fb"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Muted Ink",
+        "tonalRamp": [
+          "#0a0b10",
+          "#12141c",
+          "#1f2330",
+          "#5c6176",
+          "#8f94aa",
+          "#d3d6e4",
+          "#e8eaf3",
+          "#f5f6fb"
+        ]
+      },
+      "ink-faint": {
+        "role": "neutral",
+        "displayName": "Faint Ink",
+        "tonalRamp": [
+          "#0a0b10",
+          "#12141c",
+          "#1f2330",
+          "#5c6176",
+          "#8f94aa",
+          "#d3d6e4",
+          "#e8eaf3",
+          "#f5f6fb"
+        ]
+      },
+      "saida-indigo": {
+        "role": "primary",
+        "displayName": "Saída Indigo",
+        "tonalRamp": [
+          "#1e1b4b",
+          "#312e81",
+          "#3730a3",
+          "#4338ca",
+          "#4f46e5",
+          "#6366f1",
+          "#a5b4fc",
+          "#e0e7ff"
+        ]
+      },
+      "saida-indigo-deep": {
+        "role": "primary",
+        "displayName": "Saída Indigo Deep",
+        "tonalRamp": [
+          "#1e1b4b",
+          "#312e81",
+          "#3730a3",
+          "#4338ca",
+          "#4f46e5",
+          "#6366f1",
+          "#a5b4fc",
+          "#e0e7ff"
+        ]
+      },
+      "entrada-sky": {
+        "role": "secondary",
+        "displayName": "Entrada Sky",
+        "tonalRamp": [
+          "#082f49",
+          "#0c4a6e",
+          "#075985",
+          "#0369a1",
+          "#0284c7",
+          "#0ea5e9",
+          "#7dd3fc",
+          "#e0f2fe"
+        ]
+      },
+      "entrada-sky-deep": {
+        "role": "secondary",
+        "displayName": "Entrada Sky Deep",
+        "tonalRamp": [
+          "#082f49",
+          "#0c4a6e",
+          "#075985",
+          "#0369a1",
+          "#0284c7",
+          "#0ea5e9",
+          "#7dd3fc",
+          "#e0f2fe"
+        ]
+      },
+      "success-mint": {
+        "role": "tertiary",
+        "displayName": "Success Mint",
+        "tonalRamp": [
+          "#022c22",
+          "#064e3b",
+          "#065f46",
+          "#047857",
+          "#059669",
+          "#10b981",
+          "#6ee7b7",
+          "#d1fae5"
+        ],
+        "note": "Success only."
+      },
+      "error-rose": {
+        "role": "tertiary",
+        "displayName": "Error Rose",
+        "tonalRamp": [
+          "#4c0519",
+          "#881337",
+          "#9f1239",
+          "#be123c",
+          "#e11d48",
+          "#f43f5e",
+          "#fda4af",
+          "#ffe4e6"
+        ],
+        "note": "Error only."
+      },
+      "low-stock-amber": {
+        "role": "tertiary",
+        "displayName": "Low-Stock Amber",
+        "tonalRamp": [
+          "#451a03",
+          "#78350f",
+          "#92400e",
+          "#b45309",
+          "#d97706",
+          "#f59e0b",
+          "#fcd34d",
+          "#fef3c7"
+        ],
+        "note": "Low stock and offline only."
+      },
+      "ground-dark": {
+        "role": "neutral",
+        "displayName": "Graphite Ground",
+        "tonalRamp": [
+          "#0a0b10",
+          "#12141c",
+          "#1f2330",
+          "#5c6176",
+          "#8f94aa",
+          "#d3d6e4",
+          "#e8eaf3",
+          "#f5f6fb"
+        ],
+        "note": "Dark page ground; theme-color meta."
+      },
+      "surface-dark": {
+        "role": "neutral",
+        "displayName": "Graphite Surface",
+        "tonalRamp": [
+          "#0a0b10",
+          "#12141c",
+          "#1f2330",
+          "#5c6176",
+          "#8f94aa",
+          "#d3d6e4",
+          "#e8eaf3",
+          "#f5f6fb"
+        ]
+      },
+      "surface-raised-dark": {
+        "role": "neutral",
+        "displayName": "Graphite Raised",
+        "tonalRamp": [
+          "#0a0b10",
+          "#12141c",
+          "#1f2330",
+          "#5c6176",
+          "#8f94aa",
+          "#d3d6e4",
+          "#e8eaf3",
+          "#f5f6fb"
+        ]
+      },
+      "surface-pressed-dark": {
+        "role": "neutral",
+        "displayName": "Graphite Pressed",
+        "tonalRamp": [
+          "#0a0b10",
+          "#12141c",
+          "#1f2330",
+          "#5c6176",
+          "#8f94aa",
+          "#d3d6e4",
+          "#e8eaf3",
+          "#f5f6fb"
+        ]
+      },
+      "line-dark": {
+        "role": "neutral",
+        "displayName": "Periwinkle Hairline",
+        "tonalRamp": [
+          "#0a0b10",
+          "#12141c",
+          "#1f2330",
+          "#5c6176",
+          "#8f94aa",
+          "#d3d6e4",
+          "#e8eaf3",
+          "#f5f6fb"
+        ]
+      },
+      "line-strong-dark": {
+        "role": "neutral",
+        "displayName": "Periwinkle Strong Hairline",
+        "tonalRamp": [
+          "#0a0b10",
+          "#12141c",
+          "#1f2330",
+          "#5c6176",
+          "#8f94aa",
+          "#d3d6e4",
+          "#e8eaf3",
+          "#f5f6fb"
+        ]
+      },
+      "ink-dark": {
+        "role": "neutral",
+        "displayName": "Frost Ink",
+        "tonalRamp": [
+          "#0a0b10",
+          "#12141c",
+          "#1f2330",
+          "#5c6176",
+          "#8f94aa",
+          "#d3d6e4",
+          "#e8eaf3",
+          "#f5f6fb"
+        ]
+      },
+      "ink-muted-dark": {
+        "role": "neutral",
+        "displayName": "Frost Muted Ink",
+        "tonalRamp": [
+          "#0a0b10",
+          "#12141c",
+          "#1f2330",
+          "#5c6176",
+          "#8f94aa",
+          "#d3d6e4",
+          "#e8eaf3",
+          "#f5f6fb"
+        ]
+      },
+      "ink-faint-dark": {
+        "role": "neutral",
+        "displayName": "Frost Faint Ink",
+        "tonalRamp": [
+          "#0a0b10",
+          "#12141c",
+          "#1f2330",
+          "#5c6176",
+          "#8f94aa",
+          "#d3d6e4",
+          "#e8eaf3",
+          "#f5f6fb"
+        ]
+      },
+      "saida-indigo-dark": {
+        "role": "primary",
+        "displayName": "Saída Indigo (dark)",
+        "tonalRamp": [
+          "#1e1b4b",
+          "#312e81",
+          "#3730a3",
+          "#4338ca",
+          "#4f46e5",
+          "#6366f1",
+          "#a5b4fc",
+          "#e0e7ff"
+        ],
+        "note": "Text/ring indigo in dark; not used behind white button text."
+      },
+      "saida-indigo-deep-dark": {
+        "role": "primary",
+        "displayName": "Saída Indigo Deep (dark)",
+        "tonalRamp": [
+          "#1e1b4b",
+          "#312e81",
+          "#3730a3",
+          "#4338ca",
+          "#4f46e5",
+          "#6366f1",
+          "#a5b4fc",
+          "#e0e7ff"
+        ]
+      },
+      "button-indigo-top-dark": {
+        "role": "primary",
+        "displayName": "Button Indigo Top (dark)",
+        "tonalRamp": [
+          "#1e1b4b",
+          "#312e81",
+          "#3730a3",
+          "#4338ca",
+          "#4f46e5",
+          "#6366f1",
+          "#a5b4fc",
+          "#e0e7ff"
+        ],
+        "note": "--btn-a in dark: darker so white text meets AA."
+      },
+      "button-indigo-bottom-dark": {
+        "role": "primary",
+        "displayName": "Button Indigo Bottom (dark)",
+        "tonalRamp": [
+          "#1e1b4b",
+          "#312e81",
+          "#3730a3",
+          "#4338ca",
+          "#4f46e5",
+          "#6366f1",
+          "#a5b4fc",
+          "#e0e7ff"
+        ],
+        "note": "--btn-b in dark."
+      },
+      "entrada-sky-dark": {
+        "role": "secondary",
+        "displayName": "Entrada Sky (dark)",
+        "tonalRamp": [
+          "#082f49",
+          "#0c4a6e",
+          "#075985",
+          "#0369a1",
+          "#0284c7",
+          "#0ea5e9",
+          "#7dd3fc",
+          "#e0f2fe"
+        ]
+      },
+      "entrada-sky-deep-dark": {
+        "role": "secondary",
+        "displayName": "Entrada Sky Deep (dark)",
+        "tonalRamp": [
+          "#082f49",
+          "#0c4a6e",
+          "#075985",
+          "#0369a1",
+          "#0284c7",
+          "#0ea5e9",
+          "#7dd3fc",
+          "#e0f2fe"
+        ]
+      },
+      "on-entrada-dark": {
+        "role": "secondary",
+        "displayName": "Deep Sky Ink",
+        "tonalRamp": [
+          "#082f49",
+          "#0c4a6e",
+          "#075985",
+          "#0369a1",
+          "#0284c7",
+          "#0ea5e9",
+          "#7dd3fc",
+          "#e0f2fe"
+        ],
+        "note": "Text on sky fill in dark mode."
+      },
+      "success-mint-dark": {
+        "role": "tertiary",
+        "displayName": "Success Mint (dark)",
+        "tonalRamp": [
+          "#022c22",
+          "#064e3b",
+          "#065f46",
+          "#047857",
+          "#059669",
+          "#10b981",
+          "#6ee7b7",
+          "#d1fae5"
+        ]
+      },
+      "error-rose-dark": {
+        "role": "tertiary",
+        "displayName": "Error Rose (dark)",
+        "tonalRamp": [
+          "#4c0519",
+          "#881337",
+          "#9f1239",
+          "#be123c",
+          "#e11d48",
+          "#f43f5e",
+          "#fda4af",
+          "#ffe4e6"
+        ]
+      },
+      "low-stock-amber-dark": {
+        "role": "tertiary",
+        "displayName": "Low-Stock Amber (dark)",
+        "tonalRamp": [
+          "#451a03",
+          "#78350f",
+          "#92400e",
+          "#b45309",
+          "#d97706",
+          "#f59e0b",
+          "#fcd34d",
+          "#fef3c7"
+        ]
+      },
+      "error-fill-top": {
+        "role": "tertiary",
+        "displayName": "Fixed Rose Fill Top",
+        "tonalRamp": [
+          "#4c0519",
+          "#881337",
+          "#9f1239",
+          "#be123c",
+          "#e11d48",
+          "#f43f5e",
+          "#fda4af",
+          "#ffe4e6"
+        ],
+        "note": "Same in both themes."
+      },
+      "error-fill-bottom": {
+        "role": "tertiary",
+        "displayName": "Fixed Rose Fill Bottom",
+        "tonalRamp": [
+          "#4c0519",
+          "#881337",
+          "#9f1239",
+          "#be123c",
+          "#e11d48",
+          "#f43f5e",
+          "#fda4af",
+          "#ffe4e6"
+        ],
+        "note": "Same in both themes."
+      },
+      "on-accent": {
+        "role": "neutral",
+        "displayName": "White On Accent",
+        "tonalRamp": [
+          "#0a0b10",
+          "#12141c",
+          "#1f2330",
+          "#5c6176",
+          "#8f94aa",
+          "#d3d6e4",
+          "#e8eaf3",
+          "#f5f6fb"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Balance after a scan; 104px desktop, 56px phone."
+      },
+      "stat": {
+        "displayName": "Stat",
+        "purpose": "Stock value at cost and ranking KPIs."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Sticky page title."
+      },
+      "scan": {
+        "displayName": "Scan",
+        "purpose": "Text in the command-bar scan field."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Product name in the result card."
+      },
+      "section": {
+        "displayName": "Section",
+        "purpose": "Section headings inside screens."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default text with tabular figures."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels, notes, secondary data."
+      }
+    },
+    "themes": {
+      "light": "bare :root (frontend/css/style.css)",
+      "dark": "@media (prefers-color-scheme:dark) :root:not([data-theme=light]) and :root[data-theme=dark]",
+      "note": "Both first-class; one owner uses dark, the other light."
+    },
+    "shadows": [
+      {
+        "name": "sh-1",
+        "value": "0 1px 2px rgba(20,24,60,.05)",
+        "dark": "0 1px 2px rgba(0,0,0,.4)",
+        "purpose": "Rest: cards, tables."
+      },
+      {
+        "name": "sh-2",
+        "value": "0 1px 2px rgba(20,24,60,.05),0 12px 32px -16px rgba(40,44,120,.22)",
+        "dark": "0 1px 2px rgba(0,0,0,.4),0 16px 40px -20px rgba(0,0,0,.7)",
+        "purpose": "Lifted: command bar, result card, stock-value panel."
+      },
+      {
+        "name": "sh-pop",
+        "value": "0 24px 60px -18px rgba(20,24,60,.35),0 0 0 1px rgba(20,24,60,.06)",
+        "dark": "0 30px 70px -20px rgba(0,0,0,.8),0 0 0 1px rgba(160,170,255,.1)",
+        "purpose": "Dialogs and bottom sheet."
+      },
+      {
+        "name": "lit-edge",
+        "value": "inset 0 1px 0 var(--hi)",
+        "purpose": "Inner top highlight on every surface (white 90% light / 6% dark)."
+      },
+      {
+        "name": "button",
+        "value": "inset 0 1px 0 rgba(255,255,255,.2),0 4px 10px -4px rgba(0,0,0,.35)",
+        "purpose": "Gradient buttons and segmented thumb."
+      },
+      {
+        "name": "mode-glow",
+        "value": "radial-gradient(1100px 360px at 50% -120px, color-mix(in srgb, var(--glow) calc(var(--glow-a)*100%), transparent), transparent 70%), radial-gradient(420px 260px at 100% -40px, color-mix(in srgb, #38bdf8 calc(var(--glow-b)*100%), transparent), transparent 70%)",
+        "purpose": "Signature: mode-colour glow fixed at the top of the content area; --glow-a .2 light / .4 dark; switches to sky in Entrada."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(.23,1,.32,1)",
+        "purpose": "Default ease-out for all state transitions."
+      },
+      {
+        "name": "scan-flash",
+        "value": "140ms ease (translateY(-3px), opacity .55 → none, 1)",
+        "purpose": "The only animation on a scan result; skipped under reduced motion."
+      },
+      {
+        "name": "segmented-slide",
+        "value": "200ms var(--ease)",
+        "purpose": "Entrada/Saída thumb slide."
+      },
+      {
+        "name": "dialog-enter",
+        "value": "220ms var(--ease), from translateY(10px) scale(.98) opacity 0",
+        "purpose": "Dialogs."
+      },
+      {
+        "name": "sheet-enter",
+        "value": "280ms cubic-bezier(.32,.72,0,1), from translateY(100%)",
+        "purpose": "Phone bottom sheet."
+      },
+      {
+        "name": "press",
+        "value": "100ms scale(.97)",
+        "purpose": "Buttons, nav items."
+      },
+      {
+        "name": "hover",
+        "value": "120–150ms colour/background/box-shadow",
+        "purpose": "Hover and focus."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone",
+        "value": "max-width:760px"
+      },
+      {
+        "name": "wide",
+        "value": "min-width:1100px"
+      }
+    ],
+    "statusIcons": [
+      "--ic-ok",
+      "--ic-er",
+      "--ic-pend",
+      "--ic-desf",
+      "--ic-alerta"
+    ],
+    "fonts": {
+      "family": "Geist",
+      "source": "frontend/css/fonte.css (self-hosted Latin subset, woff data URI, variable 100–900, OFL)"
+    },
+    "rootTokensCss": ":root{--bg:#f5f6fb;--sur:#fff;--sur2:#f0f1f7;--sur3:#e8eaf3;--line:#e3e5ef;--line2:#d3d6e4;--hi:rgba(255,255,255,.9);--tx:#0e1120;--mut:#5c6176;--mut2:#7a7f95;--ind:#4f46e5;--ind2:#4338ca;--btn-a:#4f46e5;--btn-b:#4338ca;--ind-soft:rgba(79,70,229,.10);--ceu:#0284c7;--ceu2:#0369a1;--ceu-soft:rgba(2,132,199,.10);--ok:#059669;--err:#e11d48;--warn:#b45309;--sh-1:0 1px 2px rgba(20,24,60,.05);--sh-2:0 1px 2px rgba(20,24,60,.05),0 12px 32px -16px rgba(40,44,120,.22);--ease:cubic-bezier(.23,1,.32,1);--t:\"Geist\",\"Segoe UI\",system-ui,sans-serif}"
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Default action; indigo gradient with lit top edge, darker pair in dark mode for AA.",
+      "html": "<button class=\"ds-btn\">Salvar produto</button>",
+      "css": ".ds-btn{font-family:var(--t,'Geist',system-ui,sans-serif);border:0;padding:10px 16px;border-radius:10px;font-weight:600;font-size:14px;cursor:pointer;color:#fff;background:linear-gradient(180deg,var(--btn-a,#4f46e5),var(--btn-b,#4338ca));box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 4px 10px -4px rgba(0,0,0,.35);transition:transform .1s cubic-bezier(.23,1,.32,1),filter .12s}.ds-btn:hover{filter:brightness(1.08)}.ds-btn:active{transform:scale(.97)}.ds-btn:focus-visible{outline:2px solid var(--ind,#4f46e5);outline-offset:2px}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Secondary action on raised surface.",
+      "html": "<button class=\"ds-btn-g\">Cancelar</button>",
+      "css": ".ds-btn-g{font-family:var(--t,'Geist',system-ui,sans-serif);border:0;padding:10px 16px;border-radius:10px;font-weight:600;font-size:14px;cursor:pointer;color:var(--tx,#0e1120);background:var(--sur2,#f0f1f7);box-shadow:inset 0 0 0 1px var(--line2,#d3d6e4);transition:background .12s,transform .1s}.ds-btn-g:hover{background:var(--sur3,#e8eaf3)}.ds-btn-g:active{transform:scale(.97)}.ds-btn-g:focus-visible{outline:2px solid var(--ind,#4f46e5);outline-offset:2px}"
+    },
+    {
+      "name": "Destructive Button",
+      "kind": "button",
+      "refersTo": "button-destructive",
+      "description": "Fixed rose gradient in both themes.",
+      "html": "<button class=\"ds-btn-r\">Estornar</button>",
+      "css": ".ds-btn-r{font-family:var(--t,'Geist',system-ui,sans-serif);border:0;padding:10px 16px;border-radius:10px;font-weight:600;font-size:14px;cursor:pointer;color:#fff;background:linear-gradient(180deg,#e11d48,#be123c);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 4px 10px -4px rgba(0,0,0,.4)}.ds-btn-r:hover{filter:brightness(1.08)}.ds-btn-r:active{transform:scale(.97)}.ds-btn-r:focus-visible{outline:2px solid #e11d48;outline-offset:2px}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Label above, hairline stroke, indigo focus halo.",
+      "html": "<label class=\"ds-lab\">Pedido ou conta (opcional)<input class=\"ds-in\" placeholder=\"Ex.: Shopee 2510\"></label>",
+      "css": ".ds-lab{font-family:var(--t,'Geist',system-ui,sans-serif);display:block;font-size:12.5px;font-weight:500;color:var(--mut,#5c6176)}.ds-in{display:block;width:100%;margin-top:5px;padding:10px 12px;border:1px solid var(--line2,#d3d6e4);border-radius:10px;background:var(--sur,#fff);color:var(--tx,#0e1120);font:inherit;font-size:15px;transition:border-color .12s,box-shadow .12s}.ds-in::placeholder{color:var(--mut2,#7a7f95)}.ds-in:focus{outline:none;border-color:var(--ind,#4f46e5);box-shadow:0 0 0 4px var(--ind-soft,rgba(79,70,229,.1))}"
+    },
+    {
+      "name": "Command Bar",
+      "kind": "custom",
+      "refersTo": "command-bar",
+      "description": "Signature: segmented mode selector over the lit scan field with Enter hint and camera button.",
+      "html": "<div class=\"ds-faixa\"><div class=\"ds-seg\"><button>Entrada</button><button class=\"on\">Saída</button></div><div class=\"ds-linha\"><input class=\"ds-scan\" placeholder=\"Bipe aqui\"><kbd class=\"ds-kbd\">Enter</kbd><button class=\"ds-cam\" aria-label=\"Câmera\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 8h3l2-3h6l2 3h3v11H4z\"/><circle cx=\"12\" cy=\"13\" r=\"3.5\"/></svg></button></div></div>",
+      "css": ".ds-faixa{font-family:var(--t,'Geist',system-ui,sans-serif);--modo:var(--ind,#4f46e5);--modo-soft:var(--ind-soft,rgba(79,70,229,.1));background:var(--sur,#fff);border:1px solid var(--line,#e3e5ef);border-radius:22px;padding:7px;box-shadow:inset 0 1px 0 var(--hi,rgba(255,255,255,.9)),var(--sh-2,0 12px 32px -16px rgba(40,44,120,.22))}.ds-seg{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:15px;background:var(--sur2,#f0f1f7);margin-bottom:7px}.ds-seg::before{content:'';position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:12px;background:linear-gradient(180deg,var(--btn-a,#4f46e5),var(--btn-b,#4338ca));box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 4px 12px -4px rgba(0,0,0,.4);transform:translateX(100%);transition:transform .2s cubic-bezier(.23,1,.32,1)}.ds-seg button{position:relative;z-index:1;padding:11px 8px;border:0;background:transparent;color:var(--mut,#5c6176);font:inherit;font-size:16px;font-weight:600;cursor:pointer}.ds-seg button.on{color:#fff}.ds-seg button:not(.on):hover{color:var(--tx,#0e1120)}.ds-linha{display:flex;align-items:center;gap:8px;padding:5px 5px 5px 4px;border-radius:15px;background:var(--bg,#f5f6fb);box-shadow:0 0 0 1px var(--line2,#d3d6e4);transition:box-shadow .15s}.ds-linha:focus-within{box-shadow:0 0 0 1.5px var(--modo),0 0 0 5px var(--modo-soft)}.ds-scan{flex:1;min-width:0;border:0;background:transparent;padding:12px;font:500 26px/1.1 inherit;letter-spacing:-.01em;color:var(--tx,#0e1120);outline:none;font-family:inherit;font-size:26px}.ds-kbd{font-weight:600;font-size:11px;color:var(--mut,#5c6176);padding:3px 6px 4px;border-radius:6px;border:1px solid var(--line2,#d3d6e4);box-shadow:inset 0 -1px 0 var(--line2,#d3d6e4);background:var(--sur,#fff)}.ds-cam{width:48px;height:48px;display:grid;place-items:center;border:0;border-radius:11px;background:var(--sur2,#f0f1f7);color:var(--tx,#0e1120);cursor:pointer;box-shadow:inset 0 0 0 1px var(--line,#e3e5ef)}.ds-cam:hover{background:var(--sur3,#e8eaf3)}.ds-cam:active{transform:scale(.95)}.ds-cam:focus-visible{outline:2px solid var(--ind,#4f46e5);outline-offset:2px}@media (max-width:760px){.ds-kbd{display:none}}"
+    },
+    {
+      "name": "Result Card (success)",
+      "kind": "card",
+      "refersTo": "result-card",
+      "description": "Product name, info and the balance with delta; mint tone wash.",
+      "html": "<div class=\"ds-res\"><div><p class=\"ds-tipo\">Saída registrada</p><p class=\"ds-nome\">Shampoo Reconstrução 300 ml</p><p class=\"ds-info\">1 unidade · Shopee 2510</p></div><div class=\"ds-saldo\"><p class=\"ds-num\">37</p><p class=\"ds-rot\">em estoque</p><p class=\"ds-delta\">38 → <b>37</b></p></div></div>",
+      "css": ".ds-res{font-family:var(--t,'Geist',system-ui,sans-serif);--tom:var(--ok,#059669);position:relative;overflow:hidden;display:flex;gap:16px;justify-content:space-between;padding:18px 20px;background:var(--sur,#fff);color:var(--tx,#0e1120);border:1px solid var(--line,#e3e5ef);border-radius:22px;box-shadow:inset 0 1px 0 var(--hi,rgba(255,255,255,.9)),var(--sh-2,0 12px 32px -16px rgba(40,44,120,.22));font-feature-settings:'tnum'}.ds-res::before{content:'';position:absolute;inset:-1px;pointer-events:none;background:radial-gradient(340px 170px at 100% 0,color-mix(in srgb,var(--tom) 16%,transparent),transparent 72%)}.ds-res>*{position:relative}.ds-res p{margin:0}.ds-tipo{font-size:13.5px;font-weight:600;color:var(--tom)}.ds-nome{font-size:24px;font-weight:600;line-height:1.2;letter-spacing:-.025em;margin-top:8px!important}.ds-info{font-size:13.5px;color:var(--mut,#5c6176);margin-top:6px!important}.ds-saldo{display:flex;flex-direction:column;align-items:flex-end;justify-content:flex-end}.ds-num{font-size:72px;font-weight:650;line-height:.85;letter-spacing:-.055em}.ds-rot{font-size:12px;color:var(--mut,#5c6176);margin-top:8px!important}.ds-delta{font-size:12.5px;color:var(--mut,#5c6176);margin-top:3px!important}.ds-delta b{color:var(--tx,#0e1120);font-weight:650}"
+    },
+    {
+      "name": "Result Card (error)",
+      "kind": "card",
+      "refersTo": "result-card-error",
+      "description": "Fixed rose fill, white text, identical in both themes.",
+      "html": "<div class=\"ds-res-er\"><p class=\"ds-t\">Código não encontrado</p><p class=\"ds-n\">7891234567890</p><button class=\"ds-b\">Cadastrar produto</button></div>",
+      "css": ".ds-res-er{font-family:var(--t,'Geist',system-ui,sans-serif);padding:18px 20px;border-radius:22px;color:#fff;background:linear-gradient(180deg,#e11d48,#be123c);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 16px 34px -18px rgba(0,0,0,.7)}.ds-res-er p{margin:0}.ds-t{font-size:13.5px;font-weight:600;opacity:.94}.ds-n{font-size:24px;font-weight:600;letter-spacing:-.025em;margin-top:8px!important}.ds-b{margin-top:14px;border:0;padding:10px 16px;border-radius:10px;background:#fff;color:#be123c;font:inherit;font-weight:600;cursor:pointer}.ds-b:focus-visible{outline:2px solid #fff;outline-offset:2px}"
+    },
+    {
+      "name": "Sidebar Navigation",
+      "kind": "nav",
+      "refersTo": "nav-item-active",
+      "description": "Quiet desktop nav; active item lifted with indigo icon.",
+      "html": "<nav class=\"ds-nav\"><button class=\"ds-ni on\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\"><path d=\"M4 6v12M8 6v12M12 6v12M16 6v12M20 6v12\"/></svg>Bipar</button><button class=\"ds-ni\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linejoin=\"round\"><path d=\"M4 8l8-4 8 4v8l-8 4-8-4z\"/></svg>Estoque</button></nav>",
+      "css": ".ds-nav{font-family:var(--t,'Geist',system-ui,sans-serif);display:flex;flex-direction:column;gap:1px;width:220px}.ds-ni{display:flex;align-items:center;gap:10px;padding:8px 10px;border:0;border-radius:9px;background:transparent;color:var(--mut,#5c6176);font:inherit;font-size:14px;font-weight:500;text-align:left;cursor:pointer;transition:background-color .12s,color .12s}.ds-ni:hover{color:var(--tx,#0e1120);background:var(--sur2,#f0f1f7)}.ds-ni.on{color:var(--tx,#0e1120);background:var(--sur2,#f0f1f7);box-shadow:inset 0 1px 0 var(--hi,rgba(255,255,255,.9)),0 0 0 1px var(--line,#e3e5ef)}.ds-ni.on svg{color:var(--ind,#4f46e5)}.ds-ni:focus-visible{outline:2px solid var(--ind,#4f46e5);outline-offset:2px}"
+    },
+    {
+      "name": "Low-Stock Tag",
+      "kind": "chip",
+      "refersTo": "tag-low-stock",
+      "description": "Amber tag for low stock; rose variant for zero.",
+      "html": "<span class=\"ds-tag\">Estoque baixo</span> <span class=\"ds-tag ds-zero\">Zerado</span>",
+      "css": ".ds-tag{font-family:var(--t,'Geist',system-ui,sans-serif);display:inline-block;padding:2px 8px;border-radius:7px;font-size:12px;font-weight:600;color:var(--warn,#b45309);background:color-mix(in srgb,var(--warn,#b45309) 15%,transparent)}.ds-zero{color:var(--err,#e11d48);background:color-mix(in srgb,var(--err,#e11d48) 14%,transparent)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Lit Command Bar",
+    "overview": "A scan-first work tool in the language of modern technical products (Linear, Vercel, Raycast). The scan field is a command bar lit in the colour of the active mode, and everything else on the screen steps back so that the mode, the product name and the balance after the scan read from arm's length at the packing table. It deliberately refuses the grey admin dashboard with a coloured stripe per card.\n\nThe world is one cool, neighbouring colour family: indigo means Saída, sky blue means Entrada, and three status colours (mint, rose, amber) each own exactly one meaning. The ground is a blue-tinted graphite in dark and a cool white in light; surfaces sit on it with a 1px edge and a 1px inner top highlight, and a soft radial glow of the mode colour washes the top of the content area. Geist, with tabular figures everywhere, carries all text.\n\nBoth themes are first-class. One owner works in dark, the other in light, so every token is defined twice and neither theme is derived from the other at runtime. Motion is short and only where it informs; nothing ever delays the next scan.",
+    "keyCharacteristics": [
+      "Mode is colour: indigo Saída, sky-blue Entrada, carried by the segmented control, the scan-field ring, the top glow and the session tape deltas.",
+      "Status colours are single-purpose: mint = success, rose = error, amber = low stock (and offline).",
+      "Light and dark are equal citizens, each with its own full token set.",
+      "Hairline edges plus inner top highlight instead of heavy shadows; one lifted layer for the command bar and the result card.",
+      "Geist throughout, tabular numerals, tight negative tracking on large numbers.",
+      "The balance after a scan is the largest type on the screen."
+    ],
+    "rules": [
+      {
+        "name": "The Mode Is Colour Rule",
+        "body": "Indigo always means Saída and sky blue always means Entrada. Never use either to mean anything that contradicts direction of stock movement.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Meaning Rule",
+        "body": "Mint only for success, rose only for error, amber only for low stock (and its sibling, offline). A status colour never decorates.",
+        "section": "colors"
+      },
+      {
+        "name": "The Twin Themes Rule",
+        "body": "Every colour is defined for light (bare `:root`) and dark (`prefers-color-scheme: dark` and `[data-theme=\"dark\"]`). A new token is not done until both values exist and both pass contrast.",
+        "section": "colors"
+      },
+      {
+        "name": "The Fixed Rose Rule",
+        "body": "The error result card and destructive button use the fixed rose gradient (`error-fill-top` → `error-fill-bottom`) with white text in both themes; it is the only colour that does not change with the theme.",
+        "section": "colors"
+      },
+      {
+        "name": "The Balance Is Biggest Rule",
+        "body": "After a scan, the balance number outranks every other element in size; the product name is second.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "Every number is rendered with tabular figures; never turn `tnum` off.",
+        "section": "typography"
+      },
+      {
+        "name": "The Phone Scans With The Camera Rule",
+        "body": "The Enter key hint in the scan field is hidden on phones: the USB scanner lives on the desktop, the phone scans with the camera button.",
+        "section": "layout"
+      },
+      {
+        "name": "The Mode Glow Rule",
+        "body": "The signature is a soft radial glow of the active mode colour at the top of the content area (1100×360 ellipse, 20% light / 40% dark), with a faint sky companion at the top right. It switches to sky when Bipar is in Entrada. Keep it ambient: it is fixed, behind content, never on top of data.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Lit Edge Rule",
+        "body": "Surfaces separate by a 1px edge and inner top highlight, not by heavy drop shadows or coloured side stripes.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** colour by mode: indigo for Saída, sky blue for Entrada, on the thumb, the scan ring, the top glow and movement deltas.",
+      "**Do** define every new colour token for both light and dark, and check both themes before shipping.",
+      "**Do** use the darker `--btn-a`/`--btn-b` pair behind white button text so it meets AA in dark mode.",
+      "**Do** keep the error result card and destructive button on the fixed rose gradient (#e11d48 → #be123c) in both themes.",
+      "**Do** make the balance the largest element after a scan, with tabular figures.",
+      "**Do** keep motion to the established durations: 140ms scan flash, 200ms segmented slide (ease-out), 220ms dialogs, 280ms bottom sheet, 100–150ms hover/press.",
+      "**Do** hide the Enter key hint on phones; the phone scans with the camera.",
+      "**Do** separate surfaces with a 1px edge and inner top highlight."
+    ],
+    "donts": [
+      "**Don't** use mint, rose or amber for anything but success, error and low stock (amber also covers offline).",
+      "**Don't** add animation to scan results beyond the 140ms flash; nothing may delay the next scan.",
+      "**Don't** treat one theme as the afterthought of the other.",
+      "**Don't** build grey admin cards with a coloured stripe per card.",
+      "**Don't** put the store's own brand in this tool; its identity stays neutral (\"Controle de Estoque\").",
+      "**Don't** use uppercase eyebrow labels or kickers above headings."
+    ]
+  }
+}

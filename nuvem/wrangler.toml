@@ -1,0 +1,20 @@
+# Controle de Estoque na nuvem (Cloudflare Workers + banco D1). Guia: docs/nuvem-cloudflare.md
+name = "controle-estoque"
+main = "src/index.js"
+compatibility_date = "2026-09-01"
+
+# As telas (pasta frontend) são servidas direto pela Cloudflare; só /api/... passa pelo código do servidor.
+[assets]
+directory = "../frontend"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "estoque"
+database_id = "085afec1-1b0c-41fc-b4e6-b0896fc242c8"
+
+[vars]
+# Fuso de Brasília (UTC-3), em minutos: define o "hoje", a semana e o mês do Ranking e dos alertas.
+FUSO_MINUTOS = "-180"
+TOKEN_HORAS = "12"

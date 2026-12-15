@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#f5f6fb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a0b10" media="(prefers-color-scheme: dark)">
+<!-- Instalar na tela de início do iPhone/Android: abre em tela cheia, como um aplicativo -->
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Estoque">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Controle de Estoque</title>
+<link rel="stylesheet" href="css/fonte.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- Tela de login -->
+<section id="login" class="login" hidden>
+  <div class="marca">
+    <img class="logo-app" src="icones/icone-192.png" alt="" width="56" height="56">
+    <h1>Controle de Estoque</h1>
+    <p>Bipe a entrada e a saída, acompanhe o saldo e o valor do estoque e feche o inventário sem planilha.</p>
+  </div>
+  <form id="lForm" class="painel">
+    <h2>Entrar</h2>
+    <label for="lUser">Usuário</label>
+    <input id="lUser" autocomplete="username" autocapitalize="off" required>
+    <label for="lSenha">Senha</label>
+    <div class="pw"><input id="lSenha" type="password" autocomplete="current-password" required><button type="button" class="eye" aria-pressed="false" aria-label="Mostrar senha">Mostrar</button></div>
+    <button class="b cheio" type="submit">Entrar</button>
+    <div id="lFb" class="fb er" hidden></div>
+  </form>
+</section>
+
+<!-- Ícones (um só traço, desenhados para o sistema) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-bipar" viewBox="0 0 24 24"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16M8 8.5v7M11 8.5v7M13.5 8.5v7M16.5 8.5v7"/></symbol>
+  <symbol id="i-estoque" viewBox="0 0 24 24"><path d="M3.5 7.6 12 3.3l8.5 4.3v8.8L12 20.7l-8.5-4.3z"/><path d="M3.8 7.8 12 12l8.2-4.2M12 12v8.5M7.8 5.4l8.3 4.3"/></symbol>
+  <symbol id="i-ranking" viewBox="0 0 24 24"><path d="M4 20h16M7 16.5V12M12 16.5V8M17 16.5V4.5"/></symbol>
+  <symbol id="i-cadastro" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M12 8.5v7M8.5 12h7"/></symbol>
+  <symbol id="i-hist" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.6"/><path d="M4 4.5v4.1h4.1M12 8v4.2l2.8 1.8"/></symbol>
+  <symbol id="i-inv" viewBox="0 0 24 24"><rect x="5" y="4.5" width="14" height="16" rx="2.5"/><path d="M9.5 3h5v3h-5zM9 13.2l2.1 2.1 4-4.2"/></symbol>
+  <symbol id="i-usuarios" viewBox="0 0 24 24"><circle cx="9.5" cy="8.5" r="3.5"/><path d="M3.5 19.5c.8-3 3.1-4.6 6-4.6s5.2 1.6 6 4.6M15.8 5.3a3.5 3.5 0 0 1 0 6.4M17.6 15.2c1.6.6 2.6 2 3 4.3"/></symbol>
+  <symbol id="i-mais" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/></symbol>
+  <symbol id="i-chave" viewBox="0 0 24 24"><circle cx="8" cy="15.5" r="3.8"/><path d="m10.8 12.8 8.4-8.4M16.2 7.4l2.4 2.4M13.9 9.7l1.9 1.9"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.6-2.2h5.8L16.5 7h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.8" r="3.4"/></symbol>
+  <symbol id="i-sair" viewBox="0 0 24 24"><path d="M14 4h3.5A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5H14M10 16l-4-4 4-4M6.5 12H15"/></symbol>
+</svg>
+
+<!-- Aplicação (visível após o login): menu lateral no computador, barra de abas embaixo no celular -->
+<div id="app" class="app" hidden>
+<aside class="lateral">
+  <div class="id"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="gLogo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6366f1"/><stop offset="1" stop-color="#38bdf8"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#gLogo)"/><path d="M9 10v12M12.5 10v12M16 10v12M20 10v12M23 10v12" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity=".95"/></svg><span class="id-nome">Controle de Estoque</span></div>
+  <button class="busca-rapida" id="bBusca" type="button"><span>Buscar produto</span><kbd>Ctrl K</kbd></button>
+  <nav id="nav" aria-label="Telas">
+    <button class="nav-item" type="button" data-t="bipar"><svg class="ic" aria-hidden="true"><use href="#i-bipar"/></svg><span>Bipar</span></button>
+    <button class="nav-item" type="button" data-t="estoque"><svg class="ic" aria-hidden="true"><use href="#i-estoque"/></svg><span>Estoque</span></button>
+    <button class="nav-item" type="button" data-t="hist"><svg class="ic" aria-hidden="true"><use href="#i-hist"/></svg><span>Histórico</span></button>
+    <button class="nav-item" type="button" data-t="ranking"><svg class="ic" aria-hidden="true"><use href="#i-ranking"/></svg><span>Ranking</span></button>
+    <span class="nav-sep extra" data-admin aria-hidden="true">Administração</span>
+    <button class="nav-item extra" type="button" data-t="cadastro" data-admin><svg class="ic" aria-hidden="true"><use href="#i-cadastro"/></svg><span>Cadastro</span></button>
+    <button class="nav-item extra" type="button" data-t="inv" data-admin><svg class="ic" aria-hidden="true"><use href="#i-inv"/></svg><span>Inventário</span></button>
+    <button class="nav-item extra" type="button" data-t="usuarios" data-admin><svg class="ic" aria-hidden="true"><use href="#i-usuarios"/></svg><span>Usuários</span></button>
+    <button class="nav-item so-cel" type="button" id="bMais" aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#i-mais"/></svg><span>Mais</span></button>
+  </nav>
+  <div class="conta">
+    <div class="conta-quem">
+      <span class="avatar" id="avatar" aria-hidden="true"></span>
+      <span class="nome"><b id="quemNome"></b><small id="quemPerfil"></small></span>
+    </div>
+    <button class="nav-item" id="bSenha" type="button"><svg class="ic" aria-hidden="true"><use href="#i-chave"/></svg><span>Alterar senha</span></button>
+    <button class="nav-item" id="sair" type="button"><svg class="ic" aria-hidden="true"><use href="#i-sair"/></svg><span>Sair</span></button>
+  </div>
+</aside>
+<div class="area">
+<header class="topo-tela">
+  <h1 id="tituloTela">Bipar</h1>
+  <span id="rede" class="rede" role="status">Online</span>
+</header>
+<main>
+
+<section id="t-bipar">
+<div class="bipar-grade">
+<div class="col-scan">
+  <!-- Barra de bipagem: seletor de modo e campo aceso na cor do modo (Saída índigo, Entrada azul-céu) -->
+  <div class="faixa">
+    <div class="seg" role="group" aria-label="Tipo de movimentação">
+      <button class="in" id="mIn" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v11m0 0l-4-4m4 4l4-4M4 17h12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Entrada</button>
+      <button class="out" id="mOut" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 14V3m0 0L6 7m4-4l4 4M4 17h12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Saída</button>
+    </div>
+    <div class="faixa-topo">
+      <label for="scan">Código de barras ou código do kit</label>
+      <div id="leitor" class="leitor off" role="button" tabindex="-1">Leitor inativo</div>
+    </div>
+    <div class="linha-scan">
+      <input id="scan" autocomplete="off" autocapitalize="off" inputmode="numeric" enterkeyhint="done" placeholder="Bipe aqui">
+      <kbd class="dica-enter" aria-hidden="true">Enter</kbd>
+      <button id="bCamera" class="b-cam" type="button" aria-label="Ler com a câmera" title="Ler com a câmera"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg></button>
+    </div>
+    <!-- Pedido/conta em uso: aparece aqui para ninguém bipar o próximo pedido com a referência do anterior -->
+    <!-- Bipes guardados sem internet: enviados sozinhos quando a conexão volta -->
+    <div id="filaOff" class="fila-off" hidden></div>
+    <div class="row-scan">
+      <div><label for="qty">Quantidade</label><input id="qty" type="number" min="1" value="1" inputmode="numeric"></div>
+      <div><label for="ref">Pedido ou conta (opcional)</label><div class="campo-ref"><input id="ref" autocomplete="off" enterkeyhint="done" placeholder="Ex.: Shopee 2510"><button type="button" id="refLimpar">Limpar</button></div></div>
+    </div>
+    <div id="refAtiva" class="ref-ativa" hidden>
+      <span>Pedido <b id="refTexto"></b></span>
+    </div>
+  </div>
+
+  <!-- Resultado do último bipe -->
+  <div id="fb" class="resultado vazio" role="status" aria-live="assertive">
+    <p class="r-nome">Nenhum produto bipado ainda</p>
+    <p class="r-info">O produto, a quantidade e o saldo aparecem aqui depois de cada bipe.</p>
+  </div>
+
+  <div id="lido" class="note lido">Nenhum código lido ainda.</div>
+</div>
+<aside class="col-fita" aria-label="Bipes desta sessão e últimas movimentações">
+  <h2 class="h-fita">Nesta sessão</h2>
+  <div id="tent" class="tent" aria-label="Bipes desta sessão"></div>
+  <h2 class="h-log">Últimas movimentações</h2>
+  <div class="tw log"><table id="recent"></table></div>
+</aside>
+</div>
+</section>
+
+<section id="t-estoque" hidden>
+  <!-- Produtos que ficaram zerados ou abaixo do mínimo hoje: o que conferir/pausar nos anúncios -->
+  <div class="alertas" id="alertas" hidden></div>
+  <div class="valor" id="valor" data-admin hidden></div>
+  <div class="numeros" id="sum"></div>
+  <div class="busca">
+    <input id="q" type="search" placeholder="Buscar por nome, EAN, SKU ou local" autocomplete="off">
+    <label class="so-alerta"><input type="checkbox" id="low"> Só baixo ou zerado</label>
+  </div>
+  <h3>Produtos <span class="note" data-admin>(toque para editar)</span></h3>
+  <div class="tw tabela-larga"><table id="stock"></table></div>
+  <div class="lista-cartoes" id="stockCartoes"></div>
+  <h3>Kits possíveis com o estoque atual</h3>
+  <div class="lista-cartoes sempre" id="kstock"></div>
+  <button class="b g" id="bCsv" type="button">Exportar estoque (.csv)</button>
+</section>
+
+<section id="t-cadastro" hidden>
+  <div class="card">
+    <h3 style="margin-top:0" id="pTitle">Novo produto</h3>
+    <div class="row form-produto">
+      <div class="largo"><label for="pEan">EAN * (bipe ou digite)</label><input id="pEan" autocomplete="off" inputmode="numeric"></div>
+      <div class="largo"><label for="pName">Nome *</label><input id="pName"></div>
+      <div><label>SKU interno</label><input id="pSku"></div>
+      <div><label>Localização (ex.: A-01-2)</label><input id="pLoc"></div>
+      <div><label>Estoque mínimo</label><input id="pMin" type="number" min="0" value="0"></div>
+      <div><label>Saldo atual</label><input id="pQty" type="number" min="0" value="0"></div>
+      <div><label>Preço de custo (R$)</label><input id="pCost" inputmode="decimal" placeholder="0,00" autocomplete="off"></div>
+    </div>
+    <p class="note" style="margin:0 0 6px">O preço de custo é usado para calcular o valor total do estoque e só aparece para administradores.</p>
+    <button class="b" id="pSave">Salvar produto</button>
+    <button class="b g" id="pClear">Limpar</button>
+    <button class="b r" id="pDel" hidden>Excluir</button>
+    <div id="pFb" class="fb" hidden></div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">Novo kit (montado só na hora do envio)</h3>
+    <div class="row">
+      <div><label>Código do kit *</label><input id="kCode" autocomplete="off"></div>
+      <div><label>Nome *</label><input id="kName"></div>
+    </div>
+    <label for="kScan">Bipe o EAN de cada componente (ou escolha na lista abaixo)</label>
+    <input id="kScan" autocomplete="off" autocapitalize="off" inputmode="numeric" enterkeyhint="done" placeholder="Bipe o componente">
+    <div id="kScanFb" class="note k-fb"></div>
+    <div id="kItems"></div>
+    <button class="b g" id="kAdd">+ Componente</button>
+    <button class="b" id="kSave">Salvar kit</button>
+    <div id="kFb" class="fb" hidden></div>
+  </div>
+  <h3>Kits cadastrados</h3>
+  <div class="tw log"><table id="kList"></table></div>
+</section>
+
+<section id="t-ranking" hidden>
+  <div class="periodos" id="rPer">
+    <button data-p="hoje">Hoje</button>
+    <button data-p="semana">Esta semana</button>
+    <button data-p="mes">Este mês</button>
+  </div>
+  <div id="rTit" class="note" style="margin:-4px 0 12px"></div>
+  <div class="kpis" id="rCards"></div>
+  <div id="rDiaBox" hidden>
+    <h3>Saídas por dia</h3>
+    <div class="dias" id="rDias"></div>
+  </div>
+  <h3>Produtos mais vendidos</h3>
+  <div class="tw log"><table id="rTab"></table></div>
+  <p class="note">Cada produto bipado como Saída entra no ranking, descontando os estornos. Saída de kit conta cada produto que saiu.</p>
+</section>
+
+<section id="t-hist" hidden>
+  <div class="filtros-hist">
+    <input id="hq" type="search" placeholder="Buscar produto, EAN, pedido ou usuário" autocomplete="off">
+    <div class="periodos" id="hPer" role="group" aria-label="Período">
+      <button type="button" data-d="hoje">Hoje</button><button type="button" data-d="7">7 dias</button><button type="button" data-d="30">30 dias</button><button type="button" data-d="">Tudo</button>
+    </div>
+    <div class="periodos" id="hTipo" role="group" aria-label="Tipo">
+      <button type="button" data-t="">Todos</button><button type="button" data-t="saida">Saídas</button><button type="button" data-t="entrada">Entradas</button><button type="button" data-t="estorno">Estornos</button><button type="button" data-t="inventario">Inventário</button>
+    </div>
+  </div>
+  <div id="hFb" class="fb" hidden></div>
+  <p class="note" id="hResumo"></p>
+  <div class="tw tabela-larga"><table id="hist"></table></div>
+  <div class="lista-cartoes" id="histCartoes"></div>
+</section>
+
+<section id="t-inv" hidden>
+  <!-- Contagem: cada bipe soma 1 unidade e fica guardado no servidor até aplicar -->
+  <div class="faixa">
+    <div class="faixa-topo">
+      <label for="cscan">Bipe cada unidade da prateleira</label>
+    </div>
+    <input id="cscan" autocomplete="off" autocapitalize="off" inputmode="numeric" enterkeyhint="done" placeholder="Bipe aqui">
+  </div>
+  <div id="cfb" class="resultado vazio" role="status" aria-live="assertive">
+    <div class="r-txt"><p class="r-nome">Nenhuma unidade contada</p>
+    <p class="r-info">A contagem fica salva mesmo se a página fechar. O saldo só muda quando você aplicar.</p></div>
+  </div>
+  <h3 class="h-log" id="cTit">Contagem em andamento</h3>
+  <div class="tw log"><table id="ctab"></table></div>
+  <div class="acoes-inv">
+    <button class="b" id="cApply" type="button">Aplicar ajustes</button>
+    <button class="b g" id="cClear" type="button">Limpar contagem</button>
+  </div>
+</section>
+
+<section id="t-usuarios" hidden>
+  <div class="card">
+    <h3 style="margin-top:0">Novo usuário</h3>
+    <div class="row">
+      <div><label for="uNome">Nome de usuário</label><input id="uNome" autocomplete="off" autocapitalize="off"></div>
+      <div><label for="uSenha">Senha (mínimo 8 caracteres)</label><div class="pw"><input id="uSenha" type="password" autocomplete="new-password" ><button type="button" class="eye" aria-pressed="false" aria-label="Mostrar senha">Mostrar</button></div></div>
+      <div><label for="uPerfil">Perfil</label>
+        <select id="uPerfil"><option value="operador">Operador: bipa e consulta</option><option value="admin">Administrador: acesso total</option></select></div>
+    </div>
+    <button class="b" id="uSave" type="button">Criar usuário</button>
+    <div id="uFb" class="fb" hidden></div>
+  </div>
+  <h3>Usuários</h3>
+  <div class="tw log"><table id="uList"></table></div>
+</section>
+
+</main>
+</div>
+</div>
+
+<!-- "Mais" no celular: telas de administração, senha e sair -->
+<dialog id="dMais" class="folha" aria-label="Mais opções">
+  <div class="folha-quem"><span class="avatar" id="maisAvatar" aria-hidden="true"></span><span class="nome"><b id="maisNome"></b><small id="maisPerfil"></small></span></div>
+  <div class="folha-itens">
+    <button class="mais-item" type="button" data-t="cadastro" data-admin><svg class="ic" aria-hidden="true"><use href="#i-cadastro"/></svg>Cadastro</button>
+    <button class="mais-item" type="button" data-t="inv" data-admin><svg class="ic" aria-hidden="true"><use href="#i-inv"/></svg>Inventário</button>
+    <button class="mais-item" type="button" data-t="usuarios" data-admin><svg class="ic" aria-hidden="true"><use href="#i-usuarios"/></svg>Usuários</button>
+    <button class="mais-item" type="button" data-acao="senha"><svg class="ic" aria-hidden="true"><use href="#i-chave"/></svg>Alterar senha</button>
+    <button class="mais-item perigo" type="button" data-acao="sair"><svg class="ic" aria-hidden="true"><use href="#i-sair"/></svg>Sair</button>
+  </div>
+  <button class="b g cheio" type="button" data-acao="fechar">Fechar</button>
+</dialog>
+
+
+<dialog id="dSenha">
+  <form method="dialog" id="fSenha">
+    <h2 id="dTitulo">Alterar minha senha</h2>
+    <div id="dAtualBox"><label for="sAtual">Senha atual</label><div class="pw"><input id="sAtual" type="password" autocomplete="current-password" ><button type="button" class="eye" aria-pressed="false" aria-label="Mostrar senha">Mostrar</button></div></div>
+    <label for="sNova">Nova senha (mínimo 8 caracteres)</label><div class="pw"><input id="sNova" type="password" autocomplete="new-password" ><button type="button" class="eye" aria-pressed="false" aria-label="Mostrar senha">Mostrar</button></div>
+    <label for="sConf">Repita a nova senha</label><div class="pw"><input id="sConf" type="password" autocomplete="new-password" ><button type="button" class="eye" aria-pressed="false" aria-label="Mostrar senha">Mostrar</button></div>
+    <div id="sFb" class="fb er" hidden></div>
+    <div class="acoes">
+      <button class="b" id="sSalvar" type="submit">Salvar senha</button>
+      <button class="b g" id="sCancelar" type="button">Cancelar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dCamera">
+  <h2>Ler com a câmera</h2>
+  <div class="camera">
+    <video id="cVideo" playsinline muted></video>
+    <div class="mira"></div>
+  </div>
+  <div id="cMsg" class="note" style="margin-top:8px">Abrindo a câmera…</div>
+  <div class="acoes"><button class="b g" id="cFechar" type="button">Fechar câmera</button></div>
+</dialog>
+
+<dialog id="dEstorno">
+  <form method="dialog" id="fEstorno">
+    <h2>Estornar lançamento</h2>
+    <dl id="eResumo" class="e-resumo"></dl>
+    <p id="eNota" class="note"></p>
+    <label for="eMotivo">Motivo do estorno</label>
+    <input id="eMotivo" maxlength="200" autocomplete="off" placeholder="Ex.: bipei o produto errado">
+    <div id="eFb" class="fb er" hidden></div>
+    <div class="acoes">
+      <button class="b r" id="eConfirmar" type="submit">Estornar</button>
+      <button class="b g" id="eCancelar" type="button">Cancelar</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="js/utils.js"></script>
+<script src="js/api.js"></script>
+<script src="js/dados.js"></script>
+<script src="js/ean.js"></script>
+<script src="js/bipar.js"></script>
+<script src="js/camera.js"></script>
+<script src="js/estoque.js"></script>
+<script src="js/cadastro.js"></script>
+<script src="js/exportar.js"></script>
+<script src="js/historico.js"></script>
+<script src="js/ranking.js"></script>
+<script src="js/inventario.js"></script>
+<script src="js/usuarios.js"></script>
+<script src="js/main.js"></script>
+<script>
+  // Guarda as telas para abrir sem internet (só funciona em endereço seguro: HTTPS ou a nuvem).
+  if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
+
+
+
+
