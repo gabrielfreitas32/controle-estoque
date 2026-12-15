@@ -122,3 +122,31 @@ test('abre o pedido pelo conteúdo do QR Code da etiqueta (link, vários campos,
   for (const [qr, id] of Object.entries(casos)) assert.equal((await ped.abrir(qr)).pedido.id, id, qr);
   await assert.rejects(ped.abrir('https://exemplo.com/nada-a-ver-1234567890'), (x) => x.codigo === 'PEDIDO_NAO_ENCONTRADO');
 });
+
+test('padrão de SKU de kit: itens com hífen e quantidade na frente (PCHH-BSCHH, 2BSCK)', async () => {
+  const { e, ped } = await cenario();
+  await e.criarProduto({ ean: '8001', nome: 'Perfume Ciclo Hello Hello 100ml', sku: 'PCHH', saldo: 10 }, 'ana');
+  await e.criarProduto({ ean: '8002', nome: 'Body Splash Ciclo Hello Hello', sku: 'BSCHH', saldo: 10 }, 'ana');
+  await e.criarProduto({ ean: '8003', nome: 'Body Splash Ciclo Kiss', sku: 'BSCK', saldo: 10 }, 'ana');
+  await e.criarProduto({ ean: '8004', nome: 'Kit próprio já cadastrado', sku: '2X-ESPECIAL', saldo: 1 }, 'ana');
+  await ped.importar([
+    { id: 'K1', rastreio: 'BRK0000000001', itens: [{ sku: 'PCHH-BSCHH', anuncio: 'Kit Hello Hello', quantidade: 1 }] },
+    { id: 'K2', rastreio: 'BRK0000000002', itens: [{ sku: '2BSCK', anuncio: 'Kit 2 Kiss', quantidade: 2 }] },
+    { id: 'K3', rastreio: 'BRK0000000003', itens: [{ sku: 'PCHH-2BSCK-KTPNA3P', anuncio: 'Combo', quantidade: 1 }] },
+    { id: 'K4', rastreio: 'BRK0000000004', itens: [{ sku: 'PCHH-NAOEXISTE', anuncio: 'Combo incompleto', quantidade: 1 }] },
+    { id: 'K5', rastreio: 'BRK0000000005', itens: [{ sku: '2X-ESPECIAL', anuncio: 'Kit com SKU próprio', quantidade: 1 }] },
+    { id: 'K6', rastreio: 'BRK0000000006', itens: [{ sku: '169731451915', anuncio: 'SKU numérico', quantidade: 1 }] },
+  ], 'ana');
+  const q = async (id) => Object.fromEntries((await ped.abrir(id)).itens.map((i) => [i.ean, i.quantidade]));
+  assert.deepEqual(await q('K1'), { 8001: 1, 8002: 1 });
+  assert.deepEqual(await q('K2'), { 8003: 4 }, '2 anúncios de 2BSCK = 4 unidades');
+  assert.deepEqual(await q('K3'), { 8001: 1, 8003: 2, 7894: 1, 7895: 2 }, 'mistura produto, quantidade e kit cadastrado');
+  assert.equal((await ped.abrir('K4')).sem_vinculo.length, 1, 'parte desconhecida: pede vínculo');
+  assert.deepEqual(await q('K5'), { 8004: 1 }, 'SKU próprio inteiro vem antes do padrão');
+  assert.equal((await ped.abrir('K6')).sem_vinculo.length, 1, 'SKU numérico não é confundido com quantidade');
+  // uma parte com vínculo manual também vale dentro do padrão
+  await ped.vincular({ sku: 'NAOEXISTE', tipo: 'produto', alvo: '7892' }, 'ana');
+  assert.deepEqual(await q('K4'), { 8001: 1, 7892: 1 });
+  const r = await ped.concluir('K3', { 8001: 1, 8003: 2, 7894: 1, 7895: 2 }, 'bia');
+  assert.equal(r.baixas.length, 4);
+});

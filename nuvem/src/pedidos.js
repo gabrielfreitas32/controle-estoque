@@ -47,7 +47,44 @@ export function criarPedidos(db) {
     if (k) return { tipo: 'kit', nome: k.nome, produtos: doKit(k, linha.quantidade) };
     const p = m.porEan.get(sku) || m.porSku.get(sku.toLowerCase());
     if (p) return { tipo: 'produto', produtos: [{ ean: p.ean, quantidade: linha.quantidade }] };
+    const c = composto(sku, m);
+    if (c) return { tipo: 'kit', nome: sku, produtos: c.map((x) => ({ ean: x.ean, quantidade: x.quantidade * linha.quantidade })) };
     return { tipo: null, produtos: [] };
+  }
+
+  // Um código simples (sem hífen): vínculo sem variação, código de kit, EAN ou SKU interno do produto.
+  function parte(cod, m) {
+    const v = m.vinc.get(cod.toLowerCase());
+    if (v) {
+      if (v.tipo === 'ignorar') return [];
+      if (v.tipo === 'kit') { const k = m.kit.get(v.alvo.toUpperCase()); return k ? k.itens.map((i) => ({ ean: i.produto_ean, quantidade: i.quantidade * v.quantidade })) : null; }
+      return m.porEan.has(v.alvo) ? [{ ean: v.alvo, quantidade: v.quantidade }] : null;
+    }
+    const k = m.kit.get(cod.toUpperCase());
+    if (k) return k.itens.map((i) => ({ ean: i.produto_ean, quantidade: i.quantidade }));
+    const p = m.porEan.get(cod) || m.porSku.get(cod.toLowerCase());
+    return p ? [{ ean: p.ean, quantidade: 1 }] : null;
+  }
+
+  // Padrão de SKU de kit da loja: itens separados por "-" (PCHH-BSCHH) e quantidade na frente do item
+  // repetido (2BSCK = 2 x BSCK). Só vale se TODAS as partes forem reconhecidas; senão o anúncio pede vínculo.
+  function composto(sku, m) {
+    const partes = sku.split('-').map((x) => x.trim());
+    if (partes.length > 20 || partes.some((x) => !x)) return null;
+    if (partes.length === 1 && !/^\d{1,2}\D/.test(sku)) return null;
+    const total = new Map();
+    for (const pt of partes) {
+      let itens = parte(pt, m);
+      if (!itens) {
+        const q = pt.match(/^(\d{1,2})(\D.*)$/);
+        if (!q || Number(q[1]) < 1) return null;
+        const base = parte(q[2], m);
+        if (!base) return null;
+        itens = base.map((x) => ({ ean: x.ean, quantidade: x.quantidade * Number(q[1]) }));
+      }
+      itens.forEach((x) => total.set(x.ean, (total.get(x.ean) || 0) + x.quantidade));
+    }
+    return total.size ? [...total].map(([ean, quantidade]) => ({ ean, quantidade })) : null;
   }
 
   // Monta o que deve ir no pacote: produtos somados por EAN, linhas ignoradas e linhas sem vínculo.
