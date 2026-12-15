@@ -165,3 +165,20 @@ test('histórico filtra por tipo, data e texto', async () => {
   assert.equal((await e.listarMovimentacoes({ desde: Date.now() + 60_000 })).length, 0);
   await rejeita(e.listarMovimentacoes({ tipo: 'outro' }), 'DADO_INVALIDO');
 });
+
+test('ranking dos últimos 7 e 30 dias: janela corrida com hoje incluído', async () => {
+  const agora = Date.UTC(2026, 11, 15, 15, 0, 0); // 15/12/2026 12:00 em Brasília
+  const s = periodosRanking('7d', agora, -180);
+  assert.equal(new Date(s.inicio).toISOString(), '2026-12-09T03:00:00.000Z'); // 09/12 00:00 Brasília
+  assert.equal(s.anteriorInicio, s.inicio - 7 * 86_400_000);
+  const t = periodosRanking('30d', agora, -180);
+  assert.equal(new Date(t.inicio).toISOString(), '2026-11-16T03:00:00.000Z'); // 16/11 00:00 Brasília
+  assert.equal(t.anteriorInicio, t.inicio - 30 * 86_400_000);
+  assert.ok(t.anteriorFim <= t.inicio);
+  const db = d1Simulado();
+  const e = criarEstoque(db);
+  await e.criarProduto({ ean: '1', nome: 'A', saldo: 50 }, 'ana');
+  await e.movimentar({ tipo: 'saida', codigo: '1', quantidade: 3, usuario: 'ana' });
+  for (const per of ['7d', '30d']) assert.equal((await e.ranking(per)).unidades, 3);
+  await assert.rejects(e.ranking('15d'), (x) => x.codigo === 'DADO_INVALIDO');
+});

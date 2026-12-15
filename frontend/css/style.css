@@ -660,3 +660,14 @@ input[type=search]::-webkit-search-cancel-button{cursor:pointer}
   border:1px solid var(--line2);background:var(--sur2);color:var(--mut);text-decoration:line-through}
 .cv-chip.on{text-decoration:none;color:var(--tx);border-color:var(--ind);background:color-mix(in srgb,var(--ind) 12%,var(--sur))}
 .cv-decantes #confDecFb{margin-top:10px}
+/* Ranking: 5 períodos e até 31 barras cabendo na tela do celular */
+@media (max-width:760px){
+  .rot-longo{display:none}
+  #rPer{max-width:100%;overflow-x:auto}
+  #rPer button{padding:7px 10px}
+  .dias.muitos{gap:2px;padding:24px 8px 10px}
+  .dias.muitos .dia{min-width:6px}
+  .dias.muitos .dia .v{display:none}
+  .dias.muitos .dia .d{font-size:9.5px;visibility:hidden}
+  .dias.muitos .dia:nth-child(5n+1) .d,.dias.muitos .dia:last-child .d{visibility:visible}
+}

@@ -1,7 +1,7 @@
-// Tela Ranking: o que mais saiu hoje, na semana e no mês, comparado com o período anterior.
+// Tela Ranking: o que mais saiu hoje, nos últimos 7 e 30 dias, na semana e no mês, comparado com o período anterior.
 let rankPeriodo = 'hoje';
 
-const R_COMPARA = { hoje: 'ontem, até esta hora', semana: 'semana passada, até agora', mes: 'mês passado, até agora' };
+const R_COMPARA = { hoje: 'ontem, até esta hora', '7d': 'os 7 dias anteriores', '30d': 'os 30 dias anteriores', semana: 'semana passada, até agora', mes: 'mês passado, até agora' };
 const dd = (ms) => new Date(ms).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
 const chaveDia = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 
@@ -16,6 +16,7 @@ function variacao(atual, anterior) {
 function tituloPeriodo(r) {
   const ini = new Date(r.inicio);
   if (r.periodo === 'hoje') return 'Hoje, ' + ini.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' });
+  if (r.periodo === '7d' || r.periodo === '30d') return `Últimos ${r.periodo === '7d' ? 7 : 30} dias: ${dd(r.inicio)} até hoje, ${dd(r.fim - 1)}`;
   if (r.periodo === 'semana') return 'Semana de ' + dd(r.inicio) + ' (segunda) até hoje, ' + dd(r.fim - 1);
   return ini.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }).replace(/^./, (c) => c.toUpperCase()) + ', até hoje';
 }
@@ -44,6 +45,7 @@ async function ranking() {
     const dias = [];
     for (let d = new Date(r.inicio); d.getTime() < r.fim; d.setDate(d.getDate() + 1)) dias.push(new Date(d));
     const max = Math.max(1, ...dias.map((d) => (mapa[chaveDia(d)] || {}).unidades || 0));
+    $('#rDias').classList.toggle('muitos', dias.length > 14);
     $('#rDias').innerHTML = dias.map((d) => {
       const x = mapa[chaveDia(d)] || { unidades: 0 };
       const alt = Math.round((x.unidades / max) * 100);
@@ -59,7 +61,8 @@ async function ranking() {
 }
 
 $('#rPer').onclick = (e) => {
-  const p = e.target.dataset && e.target.dataset.p;
+  const b = e.target.closest('button[data-p]');
+  const p = b && b.dataset.p;
   if (!p) return;
   rankPeriodo = p;
   ranking();

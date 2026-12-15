@@ -1,4 +1,4 @@
-// A nuvem roda em UTC. Aqui o "hoje", a semana e o mês são calculados no fuso da empresa (padrão: Brasília, UTC-3).
+// A nuvem roda em UTC. Aqui o "hoje", a semana, o mês e os últimos 7/30 dias são calculados no fuso da empresa (padrão: Brasília, UTC-3).
 const MIN = 60_000;
 
 // Data "de parede" no fuso: um Date cujos campos UTC são a data/hora local.
@@ -23,6 +23,11 @@ export function periodosRanking(periodo, agora, fuso) {
     const desdeSegunda = (d.getUTCDay() + 6) % 7;
     inicio = instante(a, m, dia - desdeSegunda, fuso);
     anteriorInicio = instante(a, m, dia - desdeSegunda - 7, fuso);
+  } else if (periodo === '7d' || periodo === '30d') {
+    // Janela corrida: hoje e os dias anteriores (7 ou 30 no total), comparada com a janela de mesmo tamanho antes dela.
+    const n = periodo === '7d' ? 7 : 30;
+    inicio = instante(a, m, dia - (n - 1), fuso);
+    anteriorInicio = instante(a, m, dia - (2 * n - 1), fuso);
   } else if (periodo === 'mes') {
     inicio = instante(a, m, 1, fuso);
     anteriorInicio = instante(a, m - 1, 1, fuso);
