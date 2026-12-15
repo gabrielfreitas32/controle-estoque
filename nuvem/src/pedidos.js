@@ -242,6 +242,13 @@ export function criarPedidos(db) {
       return [...grupos.values()].map((g) => ({ ...g, pedidos: g.pedidos.size })).sort((a, b) => b.pedidos - a.pedidos || a.sku.localeCompare(b.sku));
     },
 
+    // Números da conferência num período (para o relatório).
+    async resumo(inicio, fim, agora = Date.now()) {
+      const c = await um("SELECT COUNT(*) AS n FROM pedidos WHERE status = 'conferido' AND conferido_em >= ? AND conferido_em < ?", inicio, fim);
+      const pend = (await this.listar(agora)).filter((p) => p.status === 'pendente');
+      return { conferidos: c.n, pendentes: pend.length, travados: pend.filter((p) => p.sem_vinculo > 0).length, anuncios_sem_vinculo: (await this.semVinculo()).length };
+    },
+
     listarVinculos: () => todos('SELECT * FROM vinculos ORDER BY chave COLLATE NOCASE'),
 
     // Ensina ao sistema o que um SKU de anúncio é. "so_variacao" separa variações com o mesmo SKU (ex.: aromas).

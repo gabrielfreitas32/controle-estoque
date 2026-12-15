@@ -50,6 +50,7 @@
   <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.6-2.2h5.8L16.5 7h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.8" r="3.4"/></symbol>
   <symbol id="i-repor" viewBox="0 0 24 24"><path d="M3.5 4.5h2.2l2.1 10.3h10.1l2-7.3H6.6"/><circle cx="9.6" cy="18.8" r="1.4"/><circle cx="16.4" cy="18.8" r="1.4"/></symbol>
   <symbol id="i-conferir" viewBox="0 0 24 24"><path d="M4.5 8 12 4l7.5 4v8L12 20l-7.5-4z"/><path d="m8.8 12.2 2.3 2.3 4.3-4.6"/></symbol>
+  <symbol id="i-relatorio" viewBox="0 0 24 24"><path d="M6.5 3.5h8l3 3v14h-11z"/><path d="M9.5 16.5v-3m3 3v-6m3 6v-4.5"/></symbol>
   <symbol id="i-sair" viewBox="0 0 24 24"><path d="M14 4h3.5A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5H14M10 16l-4-4 4-4M6.5 12H15"/></symbol>
 </svg>
 
@@ -66,6 +67,7 @@
     <button class="nav-item" type="button" data-t="ranking"><svg class="ic" aria-hidden="true"><use href="#i-ranking"/></svg><span>Ranking</span></button>
     <span class="nav-sep extra" data-admin aria-hidden="true">Administração</span>
     <button class="nav-item extra" type="button" data-t="repo" data-admin><svg class="ic" aria-hidden="true"><use href="#i-repor"/></svg><span>Reposição</span></button>
+    <button class="nav-item extra" type="button" data-t="rel" data-admin><svg class="ic" aria-hidden="true"><use href="#i-relatorio"/></svg><span>Relatório</span></button>
     <button class="nav-item extra" type="button" data-t="cadastro" data-admin><svg class="ic" aria-hidden="true"><use href="#i-cadastro"/></svg><span>Cadastro</span></button>
     <button class="nav-item extra" type="button" data-t="inv" data-admin><svg class="ic" aria-hidden="true"><use href="#i-inv"/></svg><span>Inventário</span></button>
     <button class="nav-item extra" type="button" data-t="usuarios" data-admin><svg class="ic" aria-hidden="true"><use href="#i-usuarios"/></svg><span>Usuários</span></button>
@@ -236,6 +238,17 @@
   </div>
 </section>
 
+<section id="t-rel" hidden>
+  <!-- Relatório: o resumo da semana numa página, pronto para imprimir ou salvar em PDF -->
+  <div class="rel-barra">
+    <div class="periodos" id="relPer" role="group" aria-label="Período do relatório">
+      <button type="button" data-v="semana-passada">Semana passada</button><button type="button" data-v="semana">Esta semana</button><button type="button" data-v="7d"><span class="rot-longo">Últimos </span>7 dias</button><button type="button" data-v="30d"><span class="rot-longo">Últimos </span>30 dias</button><button type="button" data-v="mes-passado">Mês passado</button>
+    </div>
+    <button class="b" type="button" id="relImprimir">Imprimir ou salvar em PDF</button>
+  </div>
+  <article id="relDoc" class="rel-doc" aria-live="polite"><p class="note">Carregando…</p></article>
+</section>
+
 <section id="t-repo" hidden>
   <!-- Reposição: quanto cada produto vende, quantos dias o saldo dura e o pedido de compra pronto -->
   <div class="kpis" id="repKpis"></div>
@@ -345,6 +358,7 @@
   <div class="folha-itens">
     <button class="mais-item" type="button" data-t="conf"><svg class="ic" aria-hidden="true"><use href="#i-conferir"/></svg>Conferir pedidos</button>
     <button class="mais-item" type="button" data-t="repo" data-admin><svg class="ic" aria-hidden="true"><use href="#i-repor"/></svg>Reposição</button>
+    <button class="mais-item" type="button" data-t="rel" data-admin><svg class="ic" aria-hidden="true"><use href="#i-relatorio"/></svg>Relatório</button>
     <button class="mais-item" type="button" data-t="cadastro" data-admin><svg class="ic" aria-hidden="true"><use href="#i-cadastro"/></svg>Cadastro</button>
     <button class="mais-item" type="button" data-t="inv" data-admin><svg class="ic" aria-hidden="true"><use href="#i-inv"/></svg>Inventário</button>
     <button class="mais-item" type="button" data-t="usuarios" data-admin><svg class="ic" aria-hidden="true"><use href="#i-usuarios"/></svg>Usuários</button>
@@ -406,6 +420,7 @@
 <script src="js/historico.js"></script>
 <script src="js/ranking.js"></script>
 <script src="js/reposicao.js"></script>
+<script src="js/relatorio.js"></script>
 <script src="js/xlsx.js"></script>
 <script src="js/conferir.js"></script>
 <script src="js/inventario.js"></script>

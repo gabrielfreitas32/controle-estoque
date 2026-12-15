@@ -197,3 +197,16 @@ test('ranking: totais contam todos os produtos, não só os 100 da lista', async
   assert.equal(r.valor_total_custo_centavos, 105 * 100);
   assert.equal((await e.ranking('30d', false)).valor_total_custo_centavos, undefined);
 });
+
+test('semana passada e mês passado: períodos fechados', () => {
+  const agora = Date.UTC(2026, 11, 15, 15, 0, 0); // terça 15/12/2026, 12:00 em Brasília
+  const s = periodosRanking('semana-passada', agora, -180);
+  assert.equal(new Date(s.inicio).toISOString(), '2026-12-07T03:00:00.000Z'); // segunda 07/12 00:00
+  assert.equal(new Date(s.fim).toISOString(), '2026-12-14T03:00:00.000Z');    // segunda 14/12 00:00
+  assert.equal(s.anteriorFim, s.inicio);
+  assert.equal(new Date(s.anteriorInicio).toISOString(), '2026-11-30T03:00:00.000Z');
+  const m = periodosRanking('mes-passado', agora, -180);
+  assert.equal(new Date(m.inicio).toISOString(), '2026-11-01T03:00:00.000Z');
+  assert.equal(new Date(m.fim).toISOString(), '2026-12-01T03:00:00.000Z');
+  assert.equal(new Date(m.anteriorInicio).toISOString(), '2026-10-01T03:00:00.000Z');
+});

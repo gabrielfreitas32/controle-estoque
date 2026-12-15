@@ -144,3 +144,13 @@ test('conferência de pedidos pela API: operador confere, só admin vincula', as
   assert.equal((await chamar('GET', '/api/produtos', null, tokenAdmin)).dados.find((p) => p.ean === '950').saldo, 3);
   assert.equal((await chamar('GET', '/api/vinculos', null, tokenAdmin)).dados.length, 1);
 });
+
+test('relatório semanal: só admin, junta vendas, reposição e conferência', async () => {
+  assert.equal((await chamar('GET', '/api/relatorio', null, tokenOp)).status, 403);
+  const r = await chamar('GET', '/api/relatorio?periodo=7d', null, tokenAdmin);
+  assert.equal(r.status, 200);
+  assert.equal(r.dados.vendas.periodo, '7d');
+  assert.ok(Array.isArray(r.dados.reposicao.repor));
+  assert.equal(typeof r.dados.conferencia.conferidos, 'number');
+  assert.equal((await chamar('GET', '/api/relatorio', null, tokenAdmin)).dados.vendas.periodo, 'semana-passada');
+});

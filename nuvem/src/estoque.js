@@ -184,7 +184,7 @@ export function criarEstoque(db, { fuso = -180 } = {}) {
     // Ranking de saídas por período, no fuso da empresa. Saídas estornadas não contam.
     async ranking(periodo, comCusto = false, agora = Date.now()) {
       const lim = periodosRanking(periodo, agora, fuso);
-      if (!lim) throw invalido('Período inválido. Use hoje, 7d, 30d, semana ou mes.');
+      if (!lim) throw invalido('Período inválido. Use hoje, 7d, 30d, semana, mes, semana-passada ou mes-passado.');
       const anterior = await um("SELECT COALESCE(SUM(-quantidade), 0) AS unidades FROM movimentacoes WHERE tipo = 'saida' AND estornado_por IS NULL AND criado_em >= ? AND criado_em < ?", lim.anteriorInicio, lim.anteriorFim);
       const produtos = await todos(`SELECT m.produto_ean AS ean, m.produto_nome AS nome, SUM(-m.quantidade) AS unidades, COALESCE(p.preco_custo_centavos, 0) AS custo
         FROM movimentacoes m LEFT JOIN produtos p ON p.ean = m.produto_ean

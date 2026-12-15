@@ -31,6 +31,20 @@ export function periodosRanking(periodo, agora, fuso) {
   } else if (periodo === 'mes') {
     inicio = instante(a, m, 1, fuso);
     anteriorInicio = instante(a, m - 1, 1, fuso);
+  } else if (periodo === 'semana-passada' || periodo === 'mes-passado') {
+    // Período fechado (segunda a domingo, ou o mês inteiro), comparado com o período fechado antes dele.
+    let ini, fim, antIni;
+    if (periodo === 'semana-passada') {
+      const desdeSegunda = (d.getUTCDay() + 6) % 7;
+      ini = instante(a, m, dia - desdeSegunda - 7, fuso);
+      fim = instante(a, m, dia - desdeSegunda, fuso);
+      antIni = instante(a, m, dia - desdeSegunda - 14, fuso);
+    } else {
+      ini = instante(a, m - 1, 1, fuso);
+      fim = instante(a, m, 1, fuso);
+      antIni = instante(a, m - 2, 1, fuso);
+    }
+    return { periodo, inicio: ini, fim, anteriorInicio: antIni, anteriorFim: ini };
   } else return null;
   const decorrido = agora - inicio;
   return { periodo, inicio, fim: agora + 1, anteriorInicio, anteriorFim: Math.min(inicio, anteriorInicio + decorrido + 1) };

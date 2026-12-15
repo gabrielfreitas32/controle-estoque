@@ -67,6 +67,24 @@ function rotas(estoque, usuarios, env) {
   r('GET', '/api/vinculos', { perfis: ADMIN }, () => pedidos.listarVinculos());
   r('POST', '/api/vinculos', { perfis: ADMIN }, ({ body, usuario }) => pedidos.vincular(body, usuario.nome));
   r('POST', '/api/vinculos/excluir', { perfis: ADMIN }, ({ body }) => pedidos.desvincular(body.chave));
+  // Relatório (semanal por padrão): vendas, mais vendidos, o que repor, parados, curva ABC e conferência, numa resposta só.
+  r('GET', '/api/relatorio', { perfis: ADMIN }, async ({ query }) => {
+    const vendas = await estoque.ranking(query.periodo || 'semana-passada', true);
+    const rep = await estoque.reposicao({ janela: 30, cobertura: 30, alerta: 15, parado: 60 }, true);
+    const conferencia = await pedidos.resumo(vendas.inicio, vendas.fim);
+    // Ordem: zerados primeiro; depois curva A, B, C; depois quem acaba antes.
+    const urg = { zerado: 0, repor: 1 };
+    const curva = { A: 0, B: 1, C: 2 };
+    const repor = rep.itens.filter((i) => i.status in urg)
+      .sort((a, b) => urg[a.status] - urg[b.status] || (curva[a.curva] ?? 3) - (curva[b.curva] ?? 3) || (a.dias_restantes ?? 0) - (b.dias_restantes ?? 0));
+    const parados = rep.itens.filter((i) => i.status === 'parado').sort((a, b) => b.valor_estoque_centavos - a.valor_estoque_centavos);
+    return {
+      gerado_em: Date.now(),
+      vendas: { ...vendas, produtos: vendas.produtos.slice(0, 15) },
+      reposicao: { resumo: rep.resumo, repor: repor.slice(0, 30), total_repor: repor.length, parados: parados.slice(0, 10) },
+      conferencia,
+    };
+  });
   r('GET', '/api/reposicao', {}, ({ query, usuario }) => estoque.reposicao(query, usuario.perfil === 'admin'));
 
   r('GET', '/api/kits', {}, () => estoque.listarKits());
