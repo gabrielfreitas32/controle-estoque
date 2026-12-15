@@ -2,6 +2,14 @@
 // O número no menu mostra quantos estão esperando alguém pausar ou reativar.
 let zerDados = null;
 let zerVerPausados = false;
+let zerCurvaA = new Set(); // EANs dos mais vendidos (curva A), para o aviso no bipe
+let zerLimites = { atencao: 10, urgente: 5 };
+// Saída deixou um mais vendido com pouco estoque? Devolve o aviso (ou '').
+function zerAvisoCurvaA(p) {
+  if (!p || p.saldo <= 0 || !zerCurvaA.has(p.ean) || p.saldo > zerLimites.atencao) return '';
+  return p.saldo <= zerLimites.urgente ? `Mais vendido quase acabando: restam ${p.saldo}. Repor já e cuidado para não vender sem ter.`
+    : `Mais vendido acabando: restam ${p.saldo}. Hora de repor.`;
+}
 
 const zerQuando = (ms) => {
   const dias = Math.floor((Date.now() - ms) / 86_400_000);
@@ -21,7 +29,13 @@ function zerSelo(n) {
   });
 }
 async function zerAtualizarSelo() {
-  try { const r = await api('GET', '/zerados'); zerSelo(r.pendentes); return r; } catch (e) { return null; }
+  try {
+    const r = await api('GET', '/zerados');
+    zerSelo(r.pendentes);
+    zerCurvaA = new Set(r.curva_a || []);
+    if (r.limites) zerLimites = r.limites;
+    return r;
+  } catch (e) { return null; }
 }
 
 async function zerados() {
@@ -50,7 +64,7 @@ function zerCartao(z, modo) {
 }
 
 function zerDesenhar() {
-  const { zerados: zs, voltaram, kits_incompletos: incompletos } = zerDados;
+  const { zerados: zs, voltaram, kits_incompletos: incompletos, acabando = [] } = zerDados;
   const pausar = zs.filter((z) => !z.pausado_em);
   const pausados = zs.filter((z) => z.pausado_em);
   const bloco = (titulo, texto, itens, modo, vazio) => `<div class="card zer-bloco ${modo}"><div class="zer-cab"><h3>${titulo}</h3><span class="zer-n">${itens.length}</span></div>` +
@@ -58,6 +72,13 @@ function zerDesenhar() {
   $('#zerArea').innerHTML =
     bloco('Zerou: pausar os anúncios', 'Pause o anúncio deste produto (e dos kits dele) nas 3 contas da Shopee, no Mercado Livre e no TikTok Shop, para não vender o que não tem. Depois toque em "Já pausei".',
       pausar, 'pausar', 'Nenhum produto zerado esperando. Tudo certo.') +
+    `<div class="card zer-bloco acabando"><div class="zer-cab"><h3>Mais vendidos acabando</h3><span class="zer-n">${acabando.length}</span></div>` +
+      `<p class="note">Produtos da curva A com ${zerLimites.atencao} ou menos em estoque (vermelho: ${zerLimites.urgente} ou menos). Reponha antes de zerar e confira se o estoque dos anúncios nas lojas bate com o daqui, para não vender o que não tem.</p>` +
+      (acabando.length ? acabando.map((a) => `<div class="zer-item"><div class="zer-txt"><b>${esc(a.nome)}</b>` +
+        `<span class="sub"><span class="zer-resta ${a.nivel}">Restam ${a.saldo}</span>${a.media_dia ? ` · vende uns ${String(a.media_dia).replace('.', ',')} por dia` : ''}${a.dias_restantes !== null ? ` · acaba em ${a.dias_restantes <= 0 ? 'menos de 1 dia' : '~' + a.dias_restantes + ' dia' + (a.dias_restantes > 1 ? 's' : '')}` : ''}</span>` +
+        (a.sku ? `<span class="zer-skus">SKU <code>${esc(a.sku)}</code></span>` : '') +
+        (a.kits.length ? `<span class="zer-kits">Também em: ${a.kits.map((k) => `<span class="zer-chip">${esc(k.nome)}</span>`).join('')}</span>` : '') +
+        '</div></div>').join('') : '<p class="zer-vazio">Nenhum mais vendido com estoque baixo.</p>') + '</div>' +
     bloco('Voltou a ter estoque: reativar', 'Estes estavam pausados e chegou mercadoria. Reative os anúncios e toque em "Já reativei".',
       voltaram, 'reativar', 'Nada para reativar.') +
     (incompletos.length ? `<div class="card zer-bloco kits"><div class="zer-cab"><h3>Kits que não fecham</h3><span class="zer-n">${incompletos.length}</span></div>` +

@@ -73,3 +73,18 @@ test('kit com peça insuficiente (sem estar zerada) aparece como incompleto', as
   const r = await a.listar();
   assert.deepEqual(r.kits_incompletos, [{ codigo: 'KITAB', nome: 'Kit A+B', faltando: [{ nome: 'Sabonete B', saldo: 1, precisa: 2 }] }]);
 });
+
+test('mais vendidos (curva A) com 10 ou menos aparecem como acabando; 5 ou menos é urgente e conta no número do menu', async () => {
+  const { e, a } = await cenario();
+  const itens = [
+    { ean: '7891', nome: 'Colônia A', sku: 'COLA', saldo: 4, curva: 'A', media_dia: 2, dias_restantes: 2, vendidos_periodo: 60 },
+    { ean: '7892', nome: 'Sabonete B', saldo: 9, curva: 'A', media_dia: 1, dias_restantes: 9, vendidos_periodo: 30 },
+    { ean: '7893', nome: 'C fora', saldo: 3, curva: 'B', media_dia: 1, dias_restantes: 3, vendidos_periodo: 30 },
+    { ean: '7894', nome: 'A cheio', saldo: 11, curva: 'A', media_dia: 1, dias_restantes: 11, vendidos_periodo: 30 },
+  ];
+  const r = await a.listar(Date.now(), itens);
+  assert.deepEqual(r.acabando.map((x) => [x.ean, x.nivel]), [['7891', 'urgente'], ['7892', 'atencao']]);
+  assert.deepEqual(r.acabando[0].kits.map((k) => k.codigo), ['KITAB']);
+  assert.equal(r.pendentes, 1);
+  assert.deepEqual(r.curva_a, ['7891', '7892', '7894']);
+});

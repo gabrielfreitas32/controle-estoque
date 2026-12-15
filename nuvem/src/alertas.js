@@ -4,6 +4,9 @@
 import { invalido } from './erros.js';
 
 const DIA = 86_400_000;
+// Mais vendidos (curva A) acabando: aviso com 10 ou menos, urgente com 5 ou menos.
+export const LIMITE_ATENCAO = 10;
+export const LIMITE_URGENTE = 5;
 
 export function criarAlertas(db) {
   const st = (sql, ...a) => db.prepare(sql).bind(...a);
@@ -30,7 +33,8 @@ export function criarAlertas(db) {
   }
 
   return {
-    async listar(agora = Date.now()) {
+    // itensReposicao: os itens da Reposição (com curva ABC e média de venda), para o aviso dos mais vendidos acabando.
+    async listar(agora = Date.now(), itensReposicao = []) {
       await sincronizar(agora);
       const linhas = await todos(`SELECT a.*, p.nome, p.sku, p.saldo, p.fornecedor, p.localizacao,
           (SELECT COALESCE(SUM(-m.quantidade), 0) FROM movimentacoes m WHERE m.produto_ean = p.ean AND m.tipo = 'saida'
@@ -63,9 +67,19 @@ export function criarAlertas(db) {
         return acc;
       }, {}));
 
+      const acabando = itensReposicao
+        .filter((i) => i.curva === 'A' && i.saldo > 0 && i.saldo <= LIMITE_ATENCAO)
+        .map((i) => ({
+          ean: i.ean, nome: i.nome, sku: i.sku || '', saldo: i.saldo, media_dia: i.media_dia, dias_restantes: i.dias_restantes,
+          vendidos_30: i.vendidos_periodo, nivel: i.saldo <= LIMITE_URGENTE ? 'urgente' : 'atencao', kits: kitsDe[i.ean] || [],
+        }))
+        .sort((a, b) => a.saldo - b.saldo || (b.media_dia || 0) - (a.media_dia || 0));
+
       return {
-        zerados, voltaram, kits_incompletos: kitsIncompletos,
-        pendentes: zerados.filter((z) => !z.pausado_em).length + voltaram.length,
+        zerados, voltaram, kits_incompletos: kitsIncompletos, acabando,
+        curva_a: itensReposicao.filter((i) => i.curva === 'A').map((i) => i.ean),
+        limites: { atencao: LIMITE_ATENCAO, urgente: LIMITE_URGENTE },
+        pendentes: zerados.filter((z) => !z.pausado_em).length + voltaram.length + acabando.filter((a) => a.nivel === 'urgente').length,
       };
     },
 

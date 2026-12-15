@@ -128,18 +128,21 @@ $('#fb').addEventListener('click', async (e) => {
 function mostrarAceito(r, modo, quantidade) {
   const f = $('#fb');
   const verbo = modo === 'saida' ? 'Saída' : 'Entrada';
-  if ((r.produtos || []).some((p) => p.alerta === 'zerado')) zerAtualizarSelo();
+  const avisosA = modo === 'saida' ? (r.produtos || []).map((p) => [p, zerAvisoCurvaA(p)]).filter(([, a]) => a) : [];
+  if ((r.produtos || []).some((p) => p.alerta === 'zerado') || avisosA.length) zerAtualizarSelo();
   if (r.alvo === 'kit') {
     const nomeKit = (/kit (.*) ×\d+/.exec(r.mensagem) || [])[1] || 'Kit';
     f.className = 'resultado ok kit';
     f.innerHTML = `<div class="r-txt"><p class="r-tipo">Saída de ${quantidade} kit${quantidade > 1 ? 's' : ''}</p><p class="r-nome">${esc(nomeKit)}</p>` +
-      `<ul class="r-itens">${r.produtos.map((p) => `<li><span>${esc(p.nome)}</span><b class="${p.alerta ? 'alerta' : ''}">${p.saldo}</b></li>`).join('')}</ul>${botaoDesfazer(r)}</div>`;
+      `<ul class="r-itens">${r.produtos.map((p) => `<li><span>${esc(p.nome)}</span><b class="${p.alerta ? 'alerta' : ''}">${p.saldo}</b></li>`).join('')}</ul>` +
+      avisosA.map(([p, a]) => `<p class="r-alerta">${esc(p.nome)}: ${a}</p>`).join('') + `${botaoDesfazer(r)}</div>`;
     return;
   }
   const p = (r.produtos || [])[0];
   if (!p) { f.className = 'resultado ok'; f.innerHTML = `<div class="r-txt"><p class="r-nome">${esc(r.mensagem)}</p></div>`; return; }
   const alerta = p.alerta === 'zerado' ? 'Acabou o estoque. Pause os anúncios (tela Zerados).'
-    : p.alerta === 'baixo' ? `Abaixo do mínimo de ${p.estoque_minimo}.` : '';
+    : avisosA.length ? avisosA[0][1]
+      : p.alerta === 'baixo' ? `Abaixo do mínimo de ${p.estoque_minimo}.` : '';
   f.className = 'resultado ok';
   f.innerHTML = `<div class="r-txt"><p class="r-tipo">${verbo} de ${quantidade} un.</p><p class="r-nome">${esc(p.nome)}</p>${alerta ? `<p class="r-alerta">${alerta}</p>` : ''}${botaoDesfazer(r)}</div>` +
     `<div class="r-saldo ${p.alerta ? 'alerta' : ''}"><span class="r-num">${p.saldo}</span><span class="r-rot">em estoque</span>` +

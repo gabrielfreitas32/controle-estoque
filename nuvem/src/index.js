@@ -71,7 +71,10 @@ function rotas(estoque, usuarios, env) {
   r('POST', '/api/pedidos/remover-pendentes', { perfis: ADMIN }, () => pedidos.removerPendentes());
   // Entrada de mercadoria pelo XML da NF-e (administrador).
   // Produtos zerados: lista de anúncios para pausar e, quando o estoque volta, para reativar.
-  r('GET', '/api/zerados', { perfis: TODOS }, () => alertas.listar());
+  r('GET', '/api/zerados', { perfis: TODOS }, async () => {
+    const rep = await estoque.reposicao({ janela: 30, cobertura: 30, alerta: 15, parado: 60 });
+    return alertas.listar(Date.now(), rep.itens);
+  });
   r('POST', '/api/zerados/:ean/:acao', { perfis: TODOS }, ({ params, usuario }) => alertas.marcar(params.ean, params.acao, usuario.nome));
   r('GET', '/api/notas', { perfis: ADMIN }, () => notas.listar());
   r('GET', '/api/notas/vinculos/:cnpj', { perfis: ADMIN }, ({ params }) => notas.vinculos(params.cnpj));

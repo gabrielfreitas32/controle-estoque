@@ -787,3 +787,6 @@ button.b.perigo{color:var(--err);border-color:var(--err)}
   .zer-item{flex-direction:column;align-items:stretch}
   .zer-acao .b{width:100%}
 }
+.zer-bloco.acabando .zer-n{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.zer-resta{font-weight:700;color:var(--warn)}
+.zer-resta.urgente{color:var(--err)}
