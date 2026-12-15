@@ -4,6 +4,7 @@ import { ErroNegocio } from './erros.js';
 import { criarEstoque, garantirEsquema } from './estoque.js';
 import { criarUsuarios } from './usuarios.js';
 import { criarPedidos } from './pedidos.js';
+import { criarNotas } from './notas.js';
 import { criarToken, verificarToken } from './auth.js';
 
 const ADMIN = ['admin'];
@@ -18,6 +19,7 @@ const json = (status, dados) => new Response(JSON.stringify(dados ?? {}), {
 // Rotas: [método, caminho com :parâmetros, opções, função]
 function rotas(estoque, usuarios, env) {
   const pedidos = criarPedidos(env.DB);
+  const notas = criarNotas(env.DB);
   const tokenHoras = Number(env.TOKEN_HORAS || 12);
   const lista = [];
   const r = (metodo, caminho, opcoes, fn) => {
@@ -65,6 +67,11 @@ function rotas(estoque, usuarios, env) {
   r('GET', '/api/pedidos/abrir/:codigo', { perfis: TODOS }, ({ params }) => pedidos.abrir(params.codigo));
   r('POST', '/api/pedidos/concluir', { perfis: TODOS }, ({ body, usuario }) => pedidos.concluir(body.id, body.bipes, usuario.nome));
   r('POST', '/api/pedidos/remover-pendentes', { perfis: ADMIN }, () => pedidos.removerPendentes());
+  // Entrada de mercadoria pelo XML da NF-e (administrador).
+  r('GET', '/api/notas', { perfis: ADMIN }, () => notas.listar());
+  r('GET', '/api/notas/vinculos/:cnpj', { perfis: ADMIN }, ({ params }) => notas.vinculos(params.cnpj));
+  r('GET', '/api/notas/situacao/:chave', { perfis: ADMIN }, ({ params }) => notas.situacao(params.chave));
+  r('POST', '/api/notas/entrada', { perfis: ADMIN }, ({ body, usuario }) => notas.lancar(body, usuario.nome));
   r('GET', '/api/vinculos', { perfis: ADMIN }, () => pedidos.listarVinculos());
   r('POST', '/api/vinculos', { perfis: ADMIN }, ({ body, usuario }) => pedidos.vincular(body, usuario.nome));
   r('POST', '/api/vinculos/excluir', { perfis: ADMIN }, ({ body }) => pedidos.desvincular(body.chave));

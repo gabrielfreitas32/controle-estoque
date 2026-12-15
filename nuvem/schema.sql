@@ -110,3 +110,24 @@ CREATE TABLE IF NOT EXISTS vinculos (
   criado_por TEXT NOT NULL DEFAULT '',
   criado_em  INTEGER NOT NULL
 );
+
+-- Entrada de mercadoria pelo XML da NF-e: cada nota entra uma vez só (a chave de acesso é única).
+CREATE TABLE IF NOT EXISTS notas_entrada (
+  chave       TEXT PRIMARY KEY,               -- chave de acesso da NF-e (44 dígitos)
+  numero      TEXT NOT NULL DEFAULT '',
+  fornecedor  TEXT NOT NULL DEFAULT '',
+  cnpj        TEXT NOT NULL DEFAULT '',
+  emitida_em  TEXT NOT NULL DEFAULT '',
+  itens       INTEGER NOT NULL DEFAULT 0,
+  unidades    INTEGER NOT NULL DEFAULT 0,
+  valor_centavos INTEGER NOT NULL DEFAULT 0,
+  usuario     TEXT NOT NULL DEFAULT '',
+  criado_em   INTEGER NOT NULL
+);
+
+-- Código do produto no fornecedor (CNPJ + código da nota) -> EAN do nosso estoque, para a próxima nota já vir certa.
+CREATE TABLE IF NOT EXISTS nota_vinculos (
+  chave     TEXT PRIMARY KEY,                 -- "CNPJ|código do produto na nota"
+  ean       TEXT NOT NULL,
+  criado_em INTEGER NOT NULL
+);

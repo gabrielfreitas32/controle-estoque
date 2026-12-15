@@ -51,6 +51,7 @@
   <symbol id="i-repor" viewBox="0 0 24 24"><path d="M3.5 4.5h2.2l2.1 10.3h10.1l2-7.3H6.6"/><circle cx="9.6" cy="18.8" r="1.4"/><circle cx="16.4" cy="18.8" r="1.4"/></symbol>
   <symbol id="i-conferir" viewBox="0 0 24 24"><path d="M4.5 8 12 4l7.5 4v8L12 20l-7.5-4z"/><path d="m8.8 12.2 2.3 2.3 4.3-4.6"/></symbol>
   <symbol id="i-relatorio" viewBox="0 0 24 24"><path d="M6.5 3.5h8l3 3v14h-11z"/><path d="M9.5 16.5v-3m3 3v-6m3 6v-4.5"/></symbol>
+  <symbol id="i-nota" viewBox="0 0 24 24"><path d="M6.5 3.5h11v17l-2.2-1.4-2 1.4-2-1.4-2 1.4-2.8-1.4z"/><path d="M9.5 8.5h5m-5 3.5h5"/></symbol>
   <symbol id="i-sair" viewBox="0 0 24 24"><path d="M14 4h3.5A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5H14M10 16l-4-4 4-4M6.5 12H15"/></symbol>
 </svg>
 
@@ -68,6 +69,7 @@
     <span class="nav-sep extra" data-admin aria-hidden="true">Administração</span>
     <button class="nav-item extra" type="button" data-t="repo" data-admin><svg class="ic" aria-hidden="true"><use href="#i-repor"/></svg><span>Reposição</span></button>
     <button class="nav-item extra" type="button" data-t="rel" data-admin><svg class="ic" aria-hidden="true"><use href="#i-relatorio"/></svg><span>Relatório</span></button>
+    <button class="nav-item extra" type="button" data-t="nota" data-admin><svg class="ic" aria-hidden="true"><use href="#i-nota"/></svg><span>Entrada por nota</span></button>
     <button class="nav-item extra" type="button" data-t="cadastro" data-admin><svg class="ic" aria-hidden="true"><use href="#i-cadastro"/></svg><span>Cadastro</span></button>
     <button class="nav-item extra" type="button" data-t="inv" data-admin><svg class="ic" aria-hidden="true"><use href="#i-inv"/></svg><span>Inventário</span></button>
     <button class="nav-item extra" type="button" data-t="usuarios" data-admin><svg class="ic" aria-hidden="true"><use href="#i-usuarios"/></svg><span>Usuários</span></button>
@@ -250,6 +252,20 @@
   <article id="relDoc" class="rel-doc" aria-live="polite"><p class="note">Carregando…</p></article>
 </section>
 
+<section id="t-nota" hidden>
+  <!-- Entrada por nota: o XML da NF-e do fornecedor dá entrada em tudo de uma vez e atualiza o custo -->
+  <div class="card nota-abrir">
+    <div><b>Dar entrada pela nota fiscal</b><p class="note">Abra o arquivo XML da NF-e que o fornecedor manda por e-mail junto com a DANFE. O sistema encontra cada produto pelo EAN, mostra tudo para você conferir e dá a entrada de uma vez. A mesma nota nunca entra duas vezes.</p></div>
+    <label class="b" for="notaArq">Abrir XML da nota</label>
+    <input type="file" id="notaArq" accept=".xml,text/xml,application/xml" hidden>
+  </div>
+  <div id="notaArqFb" class="fb" hidden></div>
+  <div id="notaArea"></div>
+  <datalist id="dlProdNota"></datalist>
+  <h3>Notas lançadas</h3>
+  <div class="tw log"><table id="notaHist"></table></div>
+</section>
+
 <section id="t-repo" hidden>
   <!-- Reposição: quanto cada produto vende, quantos dias o saldo dura e o pedido de compra pronto -->
   <div class="kpis" id="repKpis"></div>
@@ -360,6 +376,7 @@
     <button class="mais-item" type="button" data-t="conf"><svg class="ic" aria-hidden="true"><use href="#i-conferir"/></svg>Conferir pedidos</button>
     <button class="mais-item" type="button" data-t="repo" data-admin><svg class="ic" aria-hidden="true"><use href="#i-repor"/></svg>Reposição</button>
     <button class="mais-item" type="button" data-t="rel" data-admin><svg class="ic" aria-hidden="true"><use href="#i-relatorio"/></svg>Relatório</button>
+    <button class="mais-item" type="button" data-t="nota" data-admin><svg class="ic" aria-hidden="true"><use href="#i-nota"/></svg>Entrada por nota</button>
     <button class="mais-item" type="button" data-t="cadastro" data-admin><svg class="ic" aria-hidden="true"><use href="#i-cadastro"/></svg>Cadastro</button>
     <button class="mais-item" type="button" data-t="inv" data-admin><svg class="ic" aria-hidden="true"><use href="#i-inv"/></svg>Inventário</button>
     <button class="mais-item" type="button" data-t="usuarios" data-admin><svg class="ic" aria-hidden="true"><use href="#i-usuarios"/></svg>Usuários</button>
@@ -422,6 +439,7 @@
 <script src="js/ranking.js"></script>
 <script src="js/reposicao.js"></script>
 <script src="js/relatorio.js"></script>
+<script src="js/notas.js"></script>
 <script src="js/xlsx.js"></script>
 <script src="js/conferir.js"></script>
 <script src="js/inventario.js"></script>
