@@ -550,3 +550,38 @@ input[type=search]::-webkit-search-cancel-button{cursor:pointer}
   background:var(--modo-soft,var(--ind-soft));color:var(--modo,var(--ind));cursor:pointer}
 .campo-ref input:placeholder-shown+button{display:none}
 @media (max-width:760px){#rTab th:nth-child(5),#rTab td:nth-child(5){display:none}}
+
+/* ---------- Reposição ---------- */
+.repo-ajustes{display:flex;flex-wrap:wrap;gap:4px 24px;margin-bottom:2px}
+.repo-rot{display:block;font-size:12.5px;color:var(--mut);font-weight:500;margin:0 0 5px 2px}
+.repo-filtros{display:grid;grid-template-columns:auto minmax(200px,1fr);gap:0 12px;align-items:start}
+.repo-filtros input{margin-bottom:14px}
+#repNota{margin:-4px 2px 12px}
+#repTab th.ck,#repTab td.ck{width:1%;padding-right:0}
+#repTab td.ck input{width:18px;height:18px;margin:0;box-shadow:none}
+#repTab tr.marcado td{background:color-mix(in srgb,var(--ind) 5%,transparent)}
+.qtd-comprar{width:78px;padding:6px 8px;text-align:right;font-weight:650}
+.curva{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;font-size:11.5px;font-weight:700;vertical-align:1px;color:#fff}
+.curva.cA{background:var(--ind)}.curva.cB{background:var(--ceu)}.curva.cC{background:var(--mut2)}
+.sit.parado{color:var(--mut)}.sit.inativo{color:var(--mut2)}
+.abc{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.abc-c{background:var(--sur);border:1px solid var(--line);border-radius:16px;padding:12px 16px;display:grid;gap:2px;font-size:13px;color:var(--mut)}
+.abc-c b{font-size:26px;line-height:1.1;color:var(--tx)}
+.abc-A b{color:var(--ind)}.abc-B b{color:var(--ceu)}
+.repo-lote{margin-top:14px;display:grid;gap:8px}
+.repo-lote-l{display:grid;grid-template-columns:minmax(180px,1fr) auto auto;gap:8px;align-items:center}
+.repo-lote-l .b{margin:0}
+.pedido{padding:14px 18px}
+.pedido-topo{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
+.pedido ul{list-style:none;margin:0;padding:0}
+.pedido li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.pedido li b{font-weight:650}
+@media (max-width:760px){
+  .repo-filtros{grid-template-columns:1fr}
+  .m-oculta{display:none}
+  #repTab th,#repTab td{padding:9px 8px}
+  .qtd-comprar{width:62px}
+  .abc{grid-template-columns:1fr}
+  .repo-lote-l{grid-template-columns:1fr}
+  .kpi .n{font-size:36px}
+}

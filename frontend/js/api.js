@@ -63,6 +63,6 @@ async function api(metodo, caminho, corpo) {
 }
 
 // API (português, banco) -> formato usado pelas telas
-const dProduto = (p) => ({ ean: p.ean, name: p.nome, sku: p.sku || '', loc: p.localizacao || '', min: p.estoque_minimo, qty: p.saldo, cost: p.preco_custo_centavos, val: p.valor_estoque_centavos });
+const dProduto = (p) => ({ ean: p.ean, name: p.nome, sku: p.sku || '', loc: p.localizacao || '', min: p.estoque_minimo, qty: p.saldo, cost: p.preco_custo_centavos, val: p.valor_estoque_centavos, forn: p.fornecedor || '' });
 const dKit = (k) => ({ code: k.codigo, name: k.nome, items: k.itens.map((i) => ({ ean: i.ean, q: i.quantidade })) });
 const dMov = (m) => ({ id: m.id, estornoDe: m.estorno_de, estornadoPor: m.estornado_por, t: m.t, type: m.tipo, ean: m.ean, name: m.nome, q: m.quantidade, bal: m.saldo_apos, ref: m.referencia, note: m.observacao, user: m.usuario });

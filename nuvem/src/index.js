@@ -1,7 +1,7 @@
 // Controle de Estoque na nuvem: rotas da API (/api/...) com login e permissões.
 // As telas (pasta frontend) são entregues pela própria Cloudflare (env.ASSETS).
 import { ErroNegocio } from './erros.js';
-import { criarEstoque } from './estoque.js';
+import { criarEstoque, garantirEsquema } from './estoque.js';
 import { criarUsuarios } from './usuarios.js';
 import { criarToken, verificarToken } from './auth.js';
 
@@ -55,6 +55,8 @@ function rotas(estoque, usuarios, env) {
   r('POST', '/api/produtos', { perfis: ADMIN, status: 201 }, ({ body, usuario }) => estoque.criarProduto(body, usuario.nome));
   r('PUT', '/api/produtos/:ean', { perfis: ADMIN }, ({ params, body, usuario }) => estoque.atualizarProduto(params.ean, body, usuario.nome));
   r('DELETE', '/api/produtos/:ean', { perfis: ADMIN }, ({ params }) => estoque.excluirProduto(params.ean));
+  r('POST', '/api/fornecedor/lote', { perfis: ADMIN }, ({ body }) => estoque.definirFornecedor(body.eans, body.fornecedor));
+  r('GET', '/api/reposicao', {}, ({ query, usuario }) => estoque.reposicao(query, usuario.perfil === 'admin'));
 
   r('GET', '/api/kits', {}, () => estoque.listarKits());
   r('POST', '/api/kits', { perfis: ADMIN, status: 201 }, ({ body }) => estoque.criarKit(body));
@@ -109,6 +111,7 @@ export default {
       if (!env.JWT_SECRET || env.JWT_SECRET.length < 32) {
         return json(500, { erro: 'Servidor sem JWT_SECRET configurado. Veja docs/nuvem-cloudflare.md.', codigo: 'CONFIGURACAO' });
       }
+      await garantirEsquema(env.DB);
       const fuso = Number(env.FUSO_MINUTOS ?? -180);
       const estoque = criarEstoque(env.DB, { fuso });
       const usuarios = criarUsuarios(env.DB);

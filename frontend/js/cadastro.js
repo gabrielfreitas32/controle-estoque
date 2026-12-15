@@ -1,5 +1,11 @@
 // Tela Cadastro (somente administrador): produtos e kits.
-const PRODUTO_VAZIO = { ean: '', name: '', sku: '', loc: '', min: 0, qty: 0, cost: 0 };
+const PRODUTO_VAZIO = { ean: '', name: '', sku: '', loc: '', min: 0, qty: 0, cost: 0, forn: '' };
+
+// Sugestões de fornecedor: os que já estão cadastrados (cadastro e Reposição usam a mesma lista).
+function listaFornecedores() {
+  const nomes = [...new Set(Object.values(S.products).map((p) => p.forn).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  $('#dlForn').innerHTML = nomes.map((n) => `<option value="${esc(n)}">`).join('');
+}
 
 function fillForm(p, isNew) {
   editing = isNew ? null : p.ean;
@@ -8,6 +14,8 @@ function fillForm(p, isNew) {
   $('#pEan').value = p.ean; $('#pName').value = p.name; $('#pSku').value = p.sku || '';
   $('#pLoc').value = p.loc || ''; $('#pMin').value = p.min || 0; $('#pQty').value = p.qty || 0;
   $('#pCost').value = p.cost ? (p.cost / 100).toFixed(2).replace('.', ',') : '';
+  $('#pForn').value = p.forn || '';
+  listaFornecedores();
   $('#pDel').hidden = !editing;
   $('#pDel').textContent = 'Excluir';
   $('#pEan').readOnly = !!editing;
@@ -20,7 +28,7 @@ $('#pSave').onclick = async () => {
   const dados = {
     ean: $('#pEan').value.trim(), nome: $('#pName').value.trim(), sku: $('#pSku').value.trim(),
     localizacao: $('#pLoc').value.trim(), estoque_minimo: $('#pMin').value, saldo: $('#pQty').value,
-    preco_custo: $('#pCost').value.trim(),
+    preco_custo: $('#pCost').value.trim(), fornecedor: $('#pForn').value.trim(),
   };
   try {
     if (editing) await api('PUT', '/produtos/' + encodeURIComponent(editing), dados);

@@ -48,6 +48,7 @@
   <symbol id="i-mais" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/></symbol>
   <symbol id="i-chave" viewBox="0 0 24 24"><circle cx="8" cy="15.5" r="3.8"/><path d="m10.8 12.8 8.4-8.4M16.2 7.4l2.4 2.4M13.9 9.7l1.9 1.9"/></symbol>
   <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.6-2.2h5.8L16.5 7h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.8" r="3.4"/></symbol>
+  <symbol id="i-repor" viewBox="0 0 24 24"><path d="M3.5 4.5h2.2l2.1 10.3h10.1l2-7.3H6.6"/><circle cx="9.6" cy="18.8" r="1.4"/><circle cx="16.4" cy="18.8" r="1.4"/></symbol>
   <symbol id="i-sair" viewBox="0 0 24 24"><path d="M14 4h3.5A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5H14M10 16l-4-4 4-4M6.5 12H15"/></symbol>
 </svg>
 
@@ -62,6 +63,7 @@
     <button class="nav-item" type="button" data-t="hist"><svg class="ic" aria-hidden="true"><use href="#i-hist"/></svg><span>Histórico</span></button>
     <button class="nav-item" type="button" data-t="ranking"><svg class="ic" aria-hidden="true"><use href="#i-ranking"/></svg><span>Ranking</span></button>
     <span class="nav-sep extra" data-admin aria-hidden="true">Administração</span>
+    <button class="nav-item extra" type="button" data-t="repo" data-admin><svg class="ic" aria-hidden="true"><use href="#i-repor"/></svg><span>Reposição</span></button>
     <button class="nav-item extra" type="button" data-t="cadastro" data-admin><svg class="ic" aria-hidden="true"><use href="#i-cadastro"/></svg><span>Cadastro</span></button>
     <button class="nav-item extra" type="button" data-t="inv" data-admin><svg class="ic" aria-hidden="true"><use href="#i-inv"/></svg><span>Inventário</span></button>
     <button class="nav-item extra" type="button" data-t="usuarios" data-admin><svg class="ic" aria-hidden="true"><use href="#i-usuarios"/></svg><span>Usuários</span></button>
@@ -158,7 +160,9 @@
       <div><label>Estoque mínimo</label><input id="pMin" type="number" min="0" value="0"></div>
       <div><label>Saldo atual</label><input id="pQty" type="number" min="0" value="0"></div>
       <div><label>Preço de custo (R$)</label><input id="pCost" inputmode="decimal" placeholder="0,00" autocomplete="off"></div>
+      <div><label for="pForn">Fornecedor ou marca</label><input id="pForn" list="dlForn" autocomplete="off" placeholder="Ex.: Ciclo Cosméticos"></div>
     </div>
+    <datalist id="dlForn"></datalist>
     <p class="note" style="margin:0 0 6px">O preço de custo é usado para calcular o valor total do estoque e só aparece para administradores.</p>
     <button class="b" id="pSave">Salvar produto</button>
     <button class="b g" id="pClear">Limpar</button>
@@ -182,6 +186,34 @@
   </div>
   <h3>Kits cadastrados</h3>
   <div class="tw log"><table id="kList"></table></div>
+</section>
+
+<section id="t-repo" hidden>
+  <!-- Reposição: quanto cada produto vende, quantos dias o saldo dura e o pedido de compra pronto -->
+  <div class="kpis" id="repKpis"></div>
+  <div class="repo-ajustes">
+    <div><span class="repo-rot">Média de vendas dos últimos</span>
+      <div class="periodos" id="repJanela" role="group" aria-label="Período da média de vendas"><button type="button" data-v="30">30 dias</button><button type="button" data-v="60">60 dias</button><button type="button" data-v="90">90 dias</button></div></div>
+    <div><span class="repo-rot">Comprar para durar</span>
+      <div class="periodos" id="repCob" role="group" aria-label="Dias de estoque desejados"><button type="button" data-v="15">15 dias</button><button type="button" data-v="30">30 dias</button><button type="button" data-v="45">45 dias</button><button type="button" data-v="60">60 dias</button></div></div>
+  </div>
+  <div class="repo-filtros">
+    <div class="periodos" id="repVista" role="group" aria-label="O que mostrar">
+      <button type="button" data-v="repor">Repor</button><button type="button" data-v="todos">Todos</button><button type="button" data-v="parados">Parados</button><button type="button" data-v="abc">Curva ABC</button>
+    </div>
+    <input id="repQ" type="search" placeholder="Buscar produto ou fornecedor" autocomplete="off">
+  </div>
+  <p class="note" id="repNota"></p>
+  <div id="repAbc"></div>
+  <div class="tw log"><table id="repTab"></table></div>
+  <div class="card repo-lote" id="repLote" hidden>
+    <b id="repLoteTit"></b>
+    <div class="repo-lote-l"><input id="repLoteForn" list="dlForn" autocomplete="off" placeholder="Fornecedor ou marca"><button class="b g" type="button" id="repLoteOk">Definir fornecedor dos marcados</button><button class="b g" type="button" id="repLoteLimpar">Desmarcar todos</button></div>
+    <div id="repLoteFb" class="fb" hidden></div>
+  </div>
+  <h3>Pedido de compra</h3>
+  <p class="note">Os produtos marcados entram aqui, separados por fornecedor. Ajuste a quantidade na coluna "Comprar".</p>
+  <div id="repPedido"></div>
 </section>
 
 <section id="t-ranking" hidden>
@@ -261,6 +293,7 @@
 <dialog id="dMais" class="folha" aria-label="Mais opções">
   <div class="folha-quem"><span class="avatar" id="maisAvatar" aria-hidden="true"></span><span class="nome"><b id="maisNome"></b><small id="maisPerfil"></small></span></div>
   <div class="folha-itens">
+    <button class="mais-item" type="button" data-t="repo" data-admin><svg class="ic" aria-hidden="true"><use href="#i-repor"/></svg>Reposição</button>
     <button class="mais-item" type="button" data-t="cadastro" data-admin><svg class="ic" aria-hidden="true"><use href="#i-cadastro"/></svg>Cadastro</button>
     <button class="mais-item" type="button" data-t="inv" data-admin><svg class="ic" aria-hidden="true"><use href="#i-inv"/></svg>Inventário</button>
     <button class="mais-item" type="button" data-t="usuarios" data-admin><svg class="ic" aria-hidden="true"><use href="#i-usuarios"/></svg>Usuários</button>
@@ -321,6 +354,7 @@
 <script src="js/exportar.js"></script>
 <script src="js/historico.js"></script>
 <script src="js/ranking.js"></script>
+<script src="js/reposicao.js"></script>
 <script src="js/inventario.js"></script>
 <script src="js/usuarios.js"></script>
 <script src="js/main.js"></script>

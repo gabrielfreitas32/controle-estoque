@@ -111,3 +111,21 @@ test('JSON inválido devolve 400', async () => {
   const r = await worker.fetch(new Request('https://x/api/movimentacoes', { method: 'POST', headers: { Authorization: 'Bearer ' + tokenOp }, body: '{quebrado' }), env);
   assert.equal(r.status, 400);
 });
+
+test('reposição e fornecedor em lote pela API', async () => {
+  await chamar('POST', '/api/produtos', { ean: '900', nome: 'Creme Repor', saldo: 3, estoque_minimo: 5, preco_custo: '8,00', fornecedor: 'Marca Q' }, tokenAdmin);
+  const adm = await chamar('GET', '/api/reposicao?janela=30&cobertura=30', null, tokenAdmin);
+  assert.equal(adm.status, 200);
+  const it = adm.dados.itens.find((i) => i.ean === '900');
+  assert.equal(it.status, 'repor');
+  assert.equal(it.fornecedor, 'Marca Q');
+  assert.equal(typeof adm.dados.resumo.valor_sugerido_centavos, 'number');
+  const op = await chamar('GET', '/api/reposicao', null, tokenOp);
+  assert.equal(op.status, 200);
+  assert.equal(op.dados.resumo.valor_sugerido_centavos, undefined, 'operador não vê custo');
+  assert.equal((await chamar('GET', '/api/reposicao?janela=2', null, tokenAdmin)).status, 400);
+  assert.equal((await chamar('POST', '/api/fornecedor/lote', { eans: ['900'], fornecedor: 'X' }, tokenOp)).status, 403);
+  const l = await chamar('POST', '/api/fornecedor/lote', { eans: ['900'], fornecedor: 'Distribuidora W' }, tokenAdmin);
+  assert.equal(l.dados.atualizados, 1);
+  assert.equal((await chamar('GET', '/api/produtos', null, tokenAdmin)).dados.find((p) => p.ean === '900').fornecedor, 'Distribuidora W');
+});

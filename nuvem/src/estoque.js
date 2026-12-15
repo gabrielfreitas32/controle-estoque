@@ -26,10 +26,31 @@ function centavos(valor, rotulo = 'Preço de custo') {
   return c;
 }
 
+// Fornecedor ou marca de quem se compra o produto (agrupa o pedido de compra). Texto livre, curto.
+function fornecedorValido(v) {
+  const t = texto(v).replace(/\s+/g, ' ');
+  if (t.length > 80) throw invalido('O nome do fornecedor é longo demais (máximo 80 caracteres).');
+  return t;
+}
+
+// Coluna criada depois da primeira versão do banco: o servidor a adiciona sozinho (uma vez por processo).
+let esquemaConferido = false;
+export async function garantirEsquema(db) {
+  if (esquemaConferido) return;
+  try {
+    await db.prepare("ALTER TABLE produtos ADD COLUMN fornecedor TEXT NOT NULL DEFAULT ''").run();
+  } catch (e) {
+    if (!/duplicate column/i.test(String(e && e.message))) throw e;
+  }
+  esquemaConferido = true;
+}
+
+const DIA = 86_400_000;
+
 const alerta = (p) => (p.saldo <= 0 ? 'zerado' : p.estoque_minimo > 0 && p.saldo <= p.estoque_minimo ? 'baixo' : '');
 const paraProduto = (p, comCusto = false) => ({
   ean: p.ean, nome: p.nome, sku: p.sku || '', localizacao: p.localizacao,
-  estoque_minimo: p.estoque_minimo, saldo: p.saldo, criado_em: p.criado_em,
+  estoque_minimo: p.estoque_minimo, saldo: p.saldo, criado_em: p.criado_em, fornecedor: p.fornecedor || '',
   ...(comCusto ? { preco_custo_centavos: p.preco_custo_centavos, valor_estoque_centavos: p.preco_custo_centavos * p.saldo } : {}),
 });
 const resumo = (p) => ({ ean: p.ean, nome: p.nome, saldo: p.saldo, estoque_minimo: p.estoque_minimo, alerta: alerta(p) });
@@ -188,11 +209,12 @@ export function criarEstoque(db, { fuso = -180 } = {}) {
       const minimo = inteiro(dados.estoque_minimo ?? 0, 'Estoque mínimo');
       const saldo = inteiro(dados.saldo ?? 0, 'Saldo');
       const custo = centavos(dados.preco_custo);
+      const forn = fornecedorValido(dados.fornecedor);
       if (await produto(ean)) throw new ErroNegocio('Já existe um produto com esse EAN.', { status: 409, codigo: 'EAN_EXISTE' });
       await garantirCodigoLivreParaProduto(ean, sku, null);
       try {
         await lote([
-          st('INSERT INTO produtos (ean, nome, sku, localizacao, estoque_minimo, saldo, preco_custo_centavos, criado_em) VALUES (?, ?, ?, ?, ?, 0, ?, ?)', ean, nome, sku, texto(dados.localizacao), minimo, custo, Date.now()),
+          st('INSERT INTO produtos (ean, nome, sku, localizacao, estoque_minimo, saldo, preco_custo_centavos, criado_em, fornecedor) VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?)', ean, nome, sku, texto(dados.localizacao), minimo, custo, Date.now(), forn),
           ...(saldo > 0 ? aplicar(ean, saldo, 'entrada', '', 'Saldo inicial', usuario) : []),
         ]);
       } catch (e) {
@@ -213,9 +235,10 @@ export function criarEstoque(db, { fuso = -180 } = {}) {
       const p = await produto(ean);
       if (!p) throw new ErroNegocio('Produto não encontrado.', { status: 404, codigo: 'NAO_ENCONTRADO' });
       await garantirCodigoLivreParaProduto(ean, sku, ean);
+      const forn = dados.fornecedor === undefined ? (p.fornecedor || '') : fornecedorValido(dados.fornecedor);
       try {
         await lote([
-          st('UPDATE produtos SET nome = ?, sku = ?, localizacao = ?, estoque_minimo = ?, preco_custo_centavos = ? WHERE ean = ?', nome, sku, texto(dados.localizacao), minimo, custoNovo ?? p.preco_custo_centavos, ean),
+          st('UPDATE produtos SET nome = ?, sku = ?, localizacao = ?, estoque_minimo = ?, preco_custo_centavos = ?, fornecedor = ? WHERE ean = ?', nome, sku, texto(dados.localizacao), minimo, custoNovo ?? p.preco_custo_centavos, forn, ean),
           ...(saldo !== undefined && saldo !== p.saldo ? aplicar(ean, saldo - p.saldo, 'ajuste', '', 'Ajuste manual', usuario) : []),
         ], [ean]);
       } catch (e) {
@@ -231,6 +254,98 @@ export function criarEstoque(db, { fuso = -180 } = {}) {
       if (usados.length) throw new ErroNegocio(`Produto usado nos kits: ${usados.join(', ')}. Remova-o dos kits antes.`, { status: 409, codigo: 'PRODUTO_EM_KIT' });
       await db.batch([st('DELETE FROM contagem_inventario WHERE produto_ean = ?', ean), st('DELETE FROM produtos WHERE ean = ?', ean)]);
       return { ok: true };
+    },
+
+    // Define o mesmo fornecedor para vários produtos de uma vez (marcados na tela Reposição).
+    async definirFornecedor(eans, fornecedor) {
+      if (!Array.isArray(eans) || !eans.length || eans.length > 3000) throw invalido('Marque de 1 a 3000 produtos.');
+      const forn = fornecedorValido(fornecedor);
+      const lista = [...new Set(eans.map(texto).filter(Boolean))];
+      // Um comando por produto: o D1 aceita no máximo 100 valores por comando.
+      const res = await db.batch(lista.map((ean) => st('UPDATE produtos SET fornecedor = ? WHERE ean = ?', forn, ean)));
+      return { atualizados: res.reduce((n, r) => n + (r.meta?.changes || 0), 0), fornecedor: forn };
+    },
+
+    // ---------- Reposição ----------
+    // Para cada produto: quanto vende por dia, quantos dias o saldo ainda dura, quanto comprar,
+    // curva ABC (pelo valor de custo do que saiu nos últimos 90 dias) e se está parado na prateleira.
+    // Só contam saídas não estornadas (venda bipada no envio; saída de kit conta cada componente).
+    async reposicao({ janela = 30, cobertura = 30, alerta: alertaDias = 15, parado: paradoDias = 60 } = {}, comCusto = false, agora = Date.now()) {
+      janela = inteiro(janela, 'Período de vendas', 7);
+      cobertura = inteiro(cobertura, 'Dias de estoque desejados', 1);
+      alertaDias = inteiro(alertaDias, 'Dias para alerta', 1);
+      paradoDias = inteiro(paradoDias, 'Dias sem venda', 7);
+      if (janela > 365 || cobertura > 365 || alertaDias > 365 || paradoDias > 365) throw invalido('Use no máximo 365 dias.');
+
+      const ini90 = agora - 90 * DIA;
+      const iniJanela = agora - janela * DIA;
+      const produtos = await todos('SELECT * FROM produtos ORDER BY nome COLLATE NOCASE');
+      const vendas = await todos(`SELECT produto_ean AS ean,
+          COALESCE(SUM(CASE WHEN criado_em >= ? THEN -quantidade ELSE 0 END), 0) AS janela,
+          COALESCE(SUM(CASE WHEN criado_em >= ? THEN -quantidade ELSE 0 END), 0) AS v90,
+          MAX(criado_em) AS ultima
+        FROM movimentacoes WHERE tipo = 'saida' AND estornado_por IS NULL GROUP BY produto_ean`, iniJanela, ini90);
+      const porEan = Object.fromEntries(vendas.map((v) => [v.ean, v]));
+      // O histórico só existe desde que o sistema começou a ser usado: a média não conta dias antes disso.
+      const comeco = (await um('SELECT MIN(criado_em) AS t FROM movimentacoes')).t ?? agora;
+
+      const itens = produtos.map((p) => {
+        const v = porEan[p.ean] || { janela: 0, v90: 0, ultima: null };
+        const desde = Math.max(p.criado_em || 0, comeco);
+        const diasBase = Math.min(janela, Math.max(7, Math.round((agora - desde) / DIA)));
+        // Sem venda no período escolhido (ex.: ficou zerado), mas vendeu nos últimos 90 dias: usa a média dos 90.
+        const media = v.janela > 0 ? v.janela / diasBase : v.v90 / Math.min(90, Math.max(7, Math.round((agora - desde) / DIA)));
+        const diasRestantes = media > 0 ? Math.floor(p.saldo / media) : null;
+        const alvo = Math.max(Math.ceil(media * cobertura), p.estoque_minimo);
+        const sugestao = Math.max(0, alvo - p.saldo);
+        const semMovimentoDesde = v.ultima ?? desde;
+        let status = 'ok';
+        if (p.saldo <= 0) status = v.v90 > 0 || p.estoque_minimo > 0 ? 'zerado' : 'inativo';
+        else if ((diasRestantes !== null && diasRestantes <= alertaDias) || (p.estoque_minimo > 0 && p.saldo <= p.estoque_minimo)) status = 'repor';
+        else if (agora - semMovimentoDesde >= paradoDias * DIA) status = 'parado';
+        return {
+          ean: p.ean, nome: p.nome, sku: p.sku || '', fornecedor: p.fornecedor || '', saldo: p.saldo, estoque_minimo: p.estoque_minimo,
+          vendidos_periodo: v.janela, vendidos_90: v.v90, dias_base: diasBase,
+          media_dia: Math.round(media * 100) / 100, dias_restantes: diasRestantes,
+          sugestao: status === 'parado' || status === 'inativo' ? 0 : sugestao,
+          status, ultima_saida: v.ultima, dias_sem_venda: Math.floor((agora - semMovimentoDesde) / DIA),
+          curva: null, sem_custo: p.preco_custo_centavos === 0,
+          _custo: p.preco_custo_centavos,
+        };
+      });
+
+      // Curva ABC: A = produtos que somam os primeiros 80% do valor vendido, B = até 95%, C = o resto.
+      const vendidos = itens.filter((i) => i.vendidos_90 > 0 && i._custo > 0).sort((a, b) => b.vendidos_90 * b._custo - a.vendidos_90 * a._custo);
+      const totalAbc = vendidos.reduce((s, i) => s + i.vendidos_90 * i._custo, 0);
+      const abc = { A: { produtos: 0, valor_centavos: 0 }, B: { produtos: 0, valor_centavos: 0 }, C: { produtos: 0, valor_centavos: 0 } };
+      let acumulado = 0;
+      for (const i of vendidos) {
+        const valor = i.vendidos_90 * i._custo;
+        i.curva = acumulado < totalAbc * 0.8 ? 'A' : acumulado < totalAbc * 0.95 ? 'B' : 'C';
+        acumulado += valor;
+        abc[i.curva].produtos += 1;
+        abc[i.curva].valor_centavos += valor;
+      }
+
+      const resumo = {
+        repor: itens.filter((i) => i.status === 'repor').length,
+        zerados: itens.filter((i) => i.status === 'zerado').length,
+        parados: itens.filter((i) => i.status === 'parado').length,
+        sem_fornecedor: itens.filter((i) => !i.fornecedor && i.sugestao > 0).length,
+        vendidos_sem_custo: itens.filter((i) => i.vendidos_90 > 0 && i.sem_custo).length,
+        unidades_sugeridas: itens.reduce((s, i) => s + i.sugestao, 0),
+        historico_desde: comeco,
+      };
+      if (comCusto) {
+        resumo.valor_parado_centavos = itens.filter((i) => i.status === 'parado').reduce((s, i) => s + i.saldo * i._custo, 0);
+        resumo.valor_sugerido_centavos = itens.reduce((s, i) => s + i.sugestao * i._custo, 0);
+        resumo.abc = abc;
+      }
+      return {
+        parametros: { janela, cobertura, alerta: alertaDias, parado: paradoDias },
+        resumo,
+        itens: itens.map(({ _custo, ...i }) => (comCusto ? { ...i, preco_custo_centavos: _custo, valor_estoque_centavos: i.saldo * _custo } : i)),
+      };
     },
 
     // ---------- Kits ----------

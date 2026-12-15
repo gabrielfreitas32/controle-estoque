@@ -9,7 +9,8 @@ CREATE TABLE IF NOT EXISTS produtos (
   estoque_minimo INTEGER NOT NULL DEFAULT 0 CHECK (estoque_minimo >= 0),
   saldo          INTEGER NOT NULL DEFAULT 0 CHECK (saldo >= 0),
   preco_custo_centavos INTEGER NOT NULL DEFAULT 0 CHECK (preco_custo_centavos >= 0),
-  criado_em      INTEGER NOT NULL
+  criado_em      INTEGER NOT NULL,
+  fornecedor     TEXT NOT NULL DEFAULT ''
 );
 
 CREATE TABLE IF NOT EXISTS kits (
