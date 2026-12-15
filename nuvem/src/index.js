@@ -78,6 +78,7 @@ function rotas(estoque, usuarios, env) {
   r('POST', '/api/zerados/:ean/:acao', { perfis: TODOS }, ({ params, usuario }) => alertas.marcar(params.ean, params.acao, usuario.nome));
   r('GET', '/api/notas', { perfis: ADMIN }, () => notas.listar());
   r('GET', '/api/notas/vinculos/:cnpj', { perfis: ADMIN }, ({ params }) => notas.vinculos(params.cnpj));
+  r('GET', '/api/notas/fornecedor/:cnpj', { perfis: ADMIN }, ({ params }) => notas.fornecedorDoCnpj(params.cnpj));
   r('GET', '/api/notas/situacao/:chave', { perfis: ADMIN }, ({ params }) => notas.situacao(params.chave));
   r('POST', '/api/notas/entrada', { perfis: ADMIN }, ({ body, usuario }) => notas.lancar(body, usuario.nome));
   r('GET', '/api/vinculos', { perfis: ADMIN }, () => pedidos.listarVinculos());

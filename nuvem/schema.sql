@@ -140,3 +140,10 @@ CREATE TABLE IF NOT EXISTS alertas_zerados (
   pausado_por TEXT NOT NULL DEFAULT '',
   voltou_em   INTEGER                         -- voltou a ter estoque depois de pausado: falta reativar
 );
+
+-- CNPJ do emitente da nota -> nome do fornecedor usado no sistema (ex.: PONTELAND DISTRIBUICAO SA -> Granado/Phebo).
+CREATE TABLE IF NOT EXISTS nota_fornecedores (
+  cnpj          TEXT PRIMARY KEY,
+  fornecedor    TEXT NOT NULL,
+  atualizado_em INTEGER NOT NULL
+);

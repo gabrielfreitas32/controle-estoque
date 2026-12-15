@@ -790,3 +790,8 @@ button.b.perigo{color:var(--err);border-color:var(--err)}
 .zer-bloco.acabando .zer-n{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
 .zer-resta{font-weight:700;color:var(--warn)}
 .zer-resta.urgente{color:var(--err)}
+.nota-forn{display:grid;grid-template-columns:auto minmax(200px,320px) 1fr;align-items:center;gap:6px 12px;margin:16px 2px 0}
+.nota-forn label{margin:0;font-weight:600;font-size:13.5px}
+.nota-forn input{margin:0}
+.nota-forn .note{margin:0;font-size:12.5px}
+@media (max-width:760px){.nota-forn{grid-template-columns:1fr}}

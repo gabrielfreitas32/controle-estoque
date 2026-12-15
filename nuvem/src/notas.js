@@ -23,11 +23,22 @@ export function criarNotas(db) {
       return todos("SELECT substr(chave, instr(chave, '|') + 1) AS cprod, ean FROM nota_vinculos WHERE chave LIKE ?", cnpj + '|%');
     },
 
+    // Nome do fornecedor no sistema já usado para este CNPJ (para a próxima nota vir certa).
+    async fornecedorDoCnpj(cnpj) {
+      cnpj = texto(cnpj).replace(/\D/g, '');
+      const r = cnpj ? await um('SELECT fornecedor FROM nota_fornecedores WHERE cnpj = ?', cnpj) : null;
+      return { fornecedor: r ? r.fornecedor : '' };
+    },
+
     async lancar(dados, usuario, agora = Date.now()) {
       const chave = texto(dados.chave).replace(/\D/g, '');
       if (chave.length !== 44) throw invalido('Chave de acesso da nota inválida (precisa ter 44 dígitos).');
       const cnpj = texto(dados.cnpj).replace(/\D/g, '');
-      const fornecedor = texto(dados.fornecedor).slice(0, 80);
+      const fornecedorNota = texto(dados.fornecedor).slice(0, 80);
+      // Nome no sistema (ex.: "Granado/Phebo"), que pode ser diferente da razão social da nota.
+      const fornecedorSistema = texto(dados.fornecedor_sistema).replace(/\s+/g, ' ');
+      if (fornecedorSistema.length > 80) throw invalido('O nome do fornecedor é longo demais (máximo 80 caracteres).');
+      const fornecedor = fornecedorSistema || fornecedorNota;
       const numero = texto(dados.numero).slice(0, 20);
       if (!Array.isArray(dados.itens) || !dados.itens.length) throw invalido('Nenhum produto marcado para dar entrada.');
       if (dados.itens.length > 500) throw invalido('A nota tem produtos demais (máximo 500).');
@@ -71,6 +82,10 @@ export function criarNotas(db) {
         st('INSERT INTO notas_entrada (chave, numero, fornecedor, cnpj, emitida_em, itens, unidades, valor_centavos, usuario, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
           chave, numero, fornecedor, cnpj, texto(dados.emitida_em).slice(0, 30), itens.length, unidades, valor, usuario || '', agora),
       ];
+      if (cnpj && fornecedorSistema) {
+        stmts.push(st('INSERT INTO nota_fornecedores (cnpj, fornecedor, atualizado_em) VALUES (?, ?, ?) ON CONFLICT (cnpj) DO UPDATE SET fornecedor = excluded.fornecedor, atualizado_em = excluded.atualizado_em',
+          cnpj, fornecedorSistema, agora));
+      }
       for (const i of itens) {
         stmts.push(st(`UPDATE produtos SET saldo = saldo + ?${atualizarCusto ? ', preco_custo_centavos = ?' : ''}${preencherForn ? ", fornecedor = CASE WHEN fornecedor = '' THEN ? ELSE fornecedor END" : ''} WHERE ean = ?`,
           ...[i.quantidade, ...(atualizarCusto ? [i.custo] : []), ...(preencherForn ? [fornecedor] : []), i.ean]));

@@ -57,6 +57,21 @@ function ligarNota(nota, vinculos) {
   }
 }
 
+const NF_ORIGEM = {
+  lembrado: 'Usado nas notas anteriores deste fornecedor.',
+  produtos: 'Sugerido pelos produtos desta nota, que já são deste fornecedor.',
+  nota: 'Nome que veio na nota. Troque se no sistema vocês usam outro nome.',
+};
+// Fornecedor no sistema: o já usado com este CNPJ; senão o que a maioria dos produtos da nota já tem; senão o nome da nota.
+function nfFornecedorSugerido(nota, lembrado) {
+  if (lembrado) return [lembrado, 'lembrado'];
+  const conta = {};
+  nota.linhas.forEach((l) => { const f = l.ean && S.products[l.ean] && S.products[l.ean].forn; if (f) conta[f] = (conta[f] || 0) + 1; });
+  const [melhor] = Object.entries(conta).sort((a, b) => b[1] - a[1]);
+  if (melhor) return [melhor[0], 'produtos'];
+  return [nota.cab.fornecedor, 'nota'];
+}
+
 const custoUn = (l) => (l.qtd > 0 ? Math.round((l.total / l.qtd) * 100) : 0);
 const rotProd = (p) => `${p.name} · ${p.ean}`;
 
@@ -67,6 +82,7 @@ async function notas() {
       (lista.map((n) => `<tr><td>${new Date(n.criado_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</td><td>${esc(n.numero)}</td><td>${esc(n.fornecedor)}</td><td class="num">${n.itens}</td><td class="num">${n.unidades}</td><td class="num">${reais(n.valor_centavos)}</td><td>${esc(n.usuario)}</td></tr>`).join('')
       || '<tr><td colspan="7" class="note">Nenhuma nota lançada ainda.</td></tr>');
   } catch (e) { $('#notaHist').innerHTML = `<tr><td class="note">${esc(e.message)}</td></tr>`; }
+  $('#dlFornNota').innerHTML = [...new Set(Object.values(S.products).map((p) => p.forn).filter(Boolean))].sort().map((f) => `<option value="${esc(f)}">`).join('');
   $('#dlProdNota').innerHTML = Object.values(S.products).sort((a, b) => a.name.localeCompare(b.name)).map((p) => `<option value="${esc(rotProd(p))}">`).join('');
 }
 
@@ -93,8 +109,11 @@ function notaDesenhar(lancada) {
         `<td class="num"><input type="number" min="1" data-qtd value="${l.qtd}" class="qtd-comprar"></td>` +
         `<td class="num"><b>${reais(c)}</b>${p ? `<span class="sub">${p.cost ? 'hoje ' + reais(p.cost) + (dif ? ` <span class="${dif > 0 ? 'nota-sobe' : 'nota-desce'}">${dif > 0 ? '▲' : '▼'}${Math.abs(dif)}%</span>` : '') : 'sem custo hoje'}</span>` : ''}</td></tr>`;
     }).join('') + '</table></div>' +
+    `<div class="nota-forn"><label for="notaFornSis">Fornecedor no sistema</label>` +
+    `<input id="notaFornSis" list="dlFornNota" value="${esc(notaAtual.fornSistema)}" autocomplete="off" placeholder="Ex.: Granado/Phebo">` +
+    `<span class="note">${esc(NF_ORIGEM[notaAtual.fornOrigem] || '')} Fica guardado para as próximas notas deste CNPJ.</span></div>` +
     `<div class="nota-opc"><label><input type="checkbox" id="notaCusto" ${notaAtual.atualizarCusto ? 'checked' : ''}> Atualizar o preço de custo com o valor da nota (com frete, IPI e ST rateados)</label>` +
-    `<label><input type="checkbox" id="notaForn" ${notaAtual.preencherForn ? 'checked' : ''}> Usar "${esc(cab.fornecedor)}" como fornecedor nos produtos que estão sem fornecedor</label></div>` +
+    `<label><input type="checkbox" id="notaForn" ${notaAtual.preencherForn ? 'checked' : ''}> Colocar esse fornecedor nos produtos da nota que estão sem fornecedor</label></div>` +
     `<div class="cp-acoes"><button class="b" type="button" id="notaOk" ${lancada || !sel.length ? 'disabled' : ''}>Dar entrada: ${sel.length} produto(s), ${unidades} unidade(s)</button><button class="b g" type="button" id="notaCancelar">Cancelar</button></div>` +
     '<div id="notaFb" class="fb" hidden></div>';
 }
@@ -104,9 +123,11 @@ async function notaAbrir(arquivo) {
   try {
     const nota = lerNotaXml(await arquivo.text());
     if (nota.cab.chave.length !== 44) throw new Error('Não achei a chave de acesso (44 dígitos) neste XML.');
-    const [vinc, sit] = await Promise.all([api('GET', '/notas/vinculos/' + encodeURIComponent(nota.cab.cnpj.replace(/\D/g, '') || '0')), api('GET', '/notas/situacao/' + nota.cab.chave)]);
+    const cnpj = encodeURIComponent(nota.cab.cnpj.replace(/\D/g, '') || '0');
+    const [vinc, sit, forn] = await Promise.all([api('GET', '/notas/vinculos/' + cnpj), api('GET', '/notas/situacao/' + nota.cab.chave), api('GET', '/notas/fornecedor/' + cnpj)]);
     ligarNota(nota, vinc);
-    notaAtual = { ...nota, atualizarCusto: true, preencherForn: true, lancada: sit.lancada };
+    const [fornSistema, fornOrigem] = nfFornecedorSugerido(nota, forn.fornecedor);
+    notaAtual = { ...nota, atualizarCusto: true, preencherForn: true, lancada: sit.lancada, fornSistema, fornOrigem };
     $('#notaArqFb').hidden = true;
     notaDesenhar(sit.lancada);
   } catch (e) { fb(fbEl, esc(e.message), 0, true); notaAtual = null; notaDesenhar(); }
@@ -114,7 +135,12 @@ async function notaAbrir(arquivo) {
 
 $('#notaArq').onchange = async (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) await notaAbrir(f); };
 
+$('#notaArea').addEventListener('input', (e) => {
+  if (e.target.id === 'notaFornSis' && notaAtual) notaAtual.fornSistema = e.target.value.trim();
+});
+
 $('#notaArea').addEventListener('change', (e) => {
+  if (e.target.id === 'notaFornSis') return;
   if (!notaAtual) return;
   if (e.target.id === 'notaCusto') { notaAtual.atualizarCusto = e.target.checked; return; }
   if (e.target.id === 'notaForn') { notaAtual.preencherForn = e.target.checked; return; }
@@ -138,7 +164,7 @@ $('#notaArea').addEventListener('click', async (e) => {
   const itens = linhas.filter((l) => l.incluir && l.ean).map((l) => ({ ean: l.ean, quantidade: l.qtd, custo_centavos: custoUn(l), cprod: l.cprod }));
   e.target.disabled = true;
   try {
-    const r = await api('POST', '/notas/entrada', { ...cab, itens, atualizar_custo: notaAtual.atualizarCusto, preencher_fornecedor: notaAtual.preencherForn });
+    const r = await api('POST', '/notas/entrada', { ...cab, itens, atualizar_custo: notaAtual.atualizarCusto, preencher_fornecedor: notaAtual.preencherForn, fornecedor_sistema: notaAtual.fornSistema });
     await carregar();
     notaAtual = null;
     $('#notaArea').innerHTML = `<div class="resultado ok"><div class="r-txt"><p class="r-tipo">Entrada feita</p><p class="r-nome">NF ${esc(r.numero)}: ${r.unidades} unidade(s) em ${r.itens} produto(s)</p>` +

@@ -57,3 +57,14 @@ test('sem atualizar custo; lembra o código do fornecedor para a próxima nota',
   assert.deepEqual(v.map((x) => x.cprod + '>' + x.ean).sort(), ['MS-B>7892', 'SH-A2>7891', 'SH-A>7891']);
   await assert.rejects(n.lancar({ ...nota, chave: '123' }, 'ana'), (x) => x.codigo === 'DADO_INVALIDO');
 });
+
+test('usa o nome do fornecedor do sistema e lembra dele pelo CNPJ', async () => {
+  const { e, n, nota } = await cenario();
+  assert.equal((await n.fornecedorDoCnpj('12345678000199')).fornecedor, '');
+  await n.lancar({ ...nota, fornecedor: 'PONTELAND DISTRIBUICAO SA', fornecedor_sistema: 'Granado/Phebo' }, 'ana');
+  assert.equal((await n.fornecedorDoCnpj('12.345.678/0001-99')).fornecedor, 'Granado/Phebo');
+  const ps = Object.fromEntries((await e.listarProdutos()).map((p) => [p.ean, p]));
+  assert.equal(ps['7891'].fornecedor, 'Granado/Phebo', 'preenche com o nome do sistema, não a razão social');
+  assert.equal(ps['7892'].fornecedor, 'Já tinha');
+  assert.equal((await n.listar())[0].fornecedor, 'Granado/Phebo');
+});
