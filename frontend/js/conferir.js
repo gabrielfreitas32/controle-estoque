@@ -204,7 +204,7 @@ async function confVinculos() {
         (l.variacao ? `<label class="cv-var"><input type="checkbox" data-so ${varias[l.sku] > 1 ? 'checked' : ''}> vale só para a variação "${esc(l.variacao)}"</label>` : '') + '</td>' +
         `<td class="num">${l.pedidos}</td>` +
         `<td><input list="dlAlvos" data-alvo placeholder="Digite o nome ou o EAN" value="${sug ? esc(rotuloAlvo(sug)) : ''}" class="${sug ? 'sugestao' : ''}" title="${sug ? 'Sugestão pelo nome: confira antes de vincular' : ''}">${sug ? '<span class="sub cv-sug">sugestão pelo nome, confira</span>' : ''}</td>` +
-        `<td class="num"><input type="number" min="1" max="100" value="${/kit\s*(\d+)|(\d+)\s*unidades/i.test(l.anuncio + ' ' + l.variacao) ? (RegExp.$1 || RegExp.$2) : 1}" data-q class="cv-q"></td>` +
+        `<td class="num"><input type="number" min="1" max="100" value="1" title="Quantas unidades desse produto saem por anúncio vendido (ex.: anúncio de 2 unidades = 2)" data-q class="cv-q"></td>` +
         `<td class="cv-acoes"><button class="b mini" type="button" data-vincular>Vincular</button><button class="b g mini" type="button" data-ignorar>Não controlar</button></td></tr>`;
     }).join('');
 }
