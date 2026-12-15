@@ -653,3 +653,10 @@ input[type=search]::-webkit-search-cancel-button{cursor:pointer}
   #confVincTab input[data-alvo]{min-width:160px}
   .cv-acoes .b{display:block;margin:0 0 6px}
 }
+.cv-decantes{margin:0 0 14px;padding:14px 18px}
+.cv-decantes .note{margin:4px 0 10px}
+.cv-chips{display:flex;flex-wrap:wrap;gap:6px}
+.cv-chip{font:inherit;font-size:12.5px;font-weight:600;padding:5px 10px;border-radius:8px;cursor:pointer;
+  border:1px solid var(--line2);background:var(--sur2);color:var(--mut);text-decoration:line-through}
+.cv-chip.on{text-decoration:none;color:var(--tx);border-color:var(--ind);background:color-mix(in srgb,var(--ind) 12%,var(--sur))}
+.cv-decantes #confDecFb{margin-top:10px}

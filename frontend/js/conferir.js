@@ -189,10 +189,43 @@ function confSugerir(l) {
 }
 const rotuloAlvo = (p) => `${p.name} · ${p.ean}`;
 
+// Decantes e amostras: variação de 1, 2, 3, 5 ou 10 ml, ou "amostra"/"decant" no nome do anúncio.
+// Não têm EAN e não são bipados: ficam fora do controle de estoque.
+const ehDecante = (l) => /(^|[^0-9])(1|2|3|5|10)\s?ml\b/i.test(l.variacao) || /amostr|decant/i.test(l.anuncio);
+
+function confDesenharDecantes() {
+  const box = $('#confDecantes');
+  const skus = [...new Set(confSemVinculo.filter(ehDecante).map((l) => l.sku).filter(Boolean))];
+  box.hidden = !skus.length;
+  if (!skus.length) return;
+  box.innerHTML = `<b>${skus.length} anúncio(s) parecem decantes ou amostras</b>` +
+    '<p class="note">Confira a lista. Ao confirmar, todos viram "Não controlar": aparecem no pedido para lembrar de colocar no pacote, mas não são bipados nem mexem no estoque. Para tirar um da lista, clique nele.</p>' +
+    `<div class="cv-chips">${skus.map((k) => `<button type="button" class="cv-chip on" data-chip="${esc(k)}" aria-pressed="true">${esc(k)}</button>`).join('')}</div>` +
+    '<button class="b" type="button" id="confDecOk">Marcar os selecionados como não controlar</button>';
+}
+
+$('#confDecantes').addEventListener('click', async (e) => {
+  const chip = e.target.closest('[data-chip]');
+  if (chip) { const on = !chip.classList.contains('on'); chip.classList.toggle('on', on); chip.setAttribute('aria-pressed', on); return; }
+  if (e.target.id !== 'confDecOk') return;
+  const skus = [...document.querySelectorAll('#confDecantes .cv-chip.on')].map((c) => c.dataset.chip);
+  if (!skus.length) return;
+  e.target.disabled = true;
+  let feitos = 0;
+  const erros = [];
+  for (const sku of skus) {
+    try { await api('POST', '/vinculos', { sku, tipo: 'ignorar' }); feitos += 1; } catch (err) { erros.push(sku + ': ' + err.message); }
+  }
+  fb($('#confImpFb'), `${feitos} decante(s) marcados como não controlar.` + (erros.length ? ' Falharam: ' + esc(erros.join('; ')) : ''), !erros.length, true);
+  await confVinculos();
+  await confAtualizarLista();
+});
+
 async function confVinculos() {
   try { confSemVinculo = await api('GET', '/pedidos/sem-vinculo'); } catch (e) { return; }
   $('#confVinc').hidden = !confSemVinculo.length;
   if (!confSemVinculo.length) return;
+  confDesenharDecantes();
   $('#dlAlvos').innerHTML = Object.values(S.products).sort((a, b) => a.name.localeCompare(b.name)).map((p) => `<option value="${esc(rotuloAlvo(p))}">`).join('') +
     Object.values(S.kits).map((k) => `<option value="${esc('Kit: ' + k.name + ' · ' + k.code)}">`).join('');
   const varias = {};
