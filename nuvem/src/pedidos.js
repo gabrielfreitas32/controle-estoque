@@ -134,7 +134,18 @@ export function criarPedidos(db) {
     async abrir(codigo) {
       codigo = texto(codigo);
       if (!codigo) throw invalido('Bipe a etiqueta ou digite o número do pedido.');
-      const p = await um('SELECT * FROM pedidos WHERE id = ? OR rastreio = ? COLLATE NOCASE ORDER BY status DESC LIMIT 1', codigo, codigo);
+      let p = await um('SELECT * FROM pedidos WHERE id = ? OR rastreio = ? COLLATE NOCASE ORDER BY status DESC LIMIT 1', codigo, codigo);
+      // QR Code da etiqueta: pode trazer mais que o rastreio (link, vários campos). Procura o pedido pelos pedaços.
+      if (!p) {
+        const pedacos = [...new Set((codigo.match(/[A-Za-z0-9]{8,}/g) || []).slice(0, 40))];
+        if (pedacos.length) {
+          const marcas = pedacos.map(() => '?').join(',');
+          p = await um(`SELECT * FROM pedidos WHERE id IN (${marcas}) OR rastreio COLLATE NOCASE IN (${marcas}) ORDER BY status DESC LIMIT 1`, ...pedacos, ...pedacos);
+        }
+        if (!p && codigo.length >= 12) {
+          p = await um("SELECT * FROM pedidos WHERE (length(rastreio) >= 8 AND instr(upper(?), upper(rastreio)) > 0) OR (length(id) >= 8 AND instr(?, id) > 0) ORDER BY status DESC LIMIT 1", codigo, codigo);
+        }
+      }
       if (!p) throw new ErroNegocio(`Pedido não encontrado: ${codigo}. Importe os pedidos do dia ou confira o código.`, { status: 404, codigo: 'PEDIDO_NAO_ENCONTRADO' });
       return montar(p, await linhasDe(p.id), await mapas());
     },

@@ -104,3 +104,21 @@ test('importação valida o arquivo', async () => {
   await assert.rejects(ped.importar([{ id: 'X', itens: [] }], 'ana'), /sem produtos/);
   await assert.rejects(ped.importar([{ id: 'X', itens: [{ sku: 'A', quantidade: 0 }] }], 'ana'), /Quantidade inválida/);
 });
+
+test('abre o pedido pelo conteúdo do QR Code da etiqueta (link, vários campos, pontuação trocada)', async () => {
+  const { ped } = await cenario();
+  await ped.importar([
+    { id: '261214STVFSS21', rastreio: 'BR2633556659822', plataforma: 'Shopee', loja: 'x', itens: [{ sku: 'PGLC', quantidade: 1 }] },
+    { id: '587787958520874440', rastreio: '3320125679764', plataforma: 'TikTok Shop', loja: 'y', itens: [{ sku: 'PGLC', quantidade: 1 }] },
+  ], 'ana');
+  const casos = {
+    'https://spx.com.br/track?tn=BR2633556659822&src=label': '261214STVFSS21',
+    '{"tracking_no":"br2633556659822","order_sn":"261214STVFSS21"}': '261214STVFSS21',
+    'BR2633556659822|SP|BR|0001': '261214STVFSS21',
+    'Ç"tracking_no"Ç"BR2633556659822"': '261214STVFSS21', // leitor em teclado americano troca a pontuação
+    '3320125679764;iMile;BR': '587787958520874440',
+    'pedido 587787958520874440': '587787958520874440',
+  };
+  for (const [qr, id] of Object.entries(casos)) assert.equal((await ped.abrir(qr)).pedido.id, id, qr);
+  await assert.rejects(ped.abrir('https://exemplo.com/nada-a-ver-1234567890'), (x) => x.codigo === 'PEDIDO_NAO_ENCONTRADO');
+});

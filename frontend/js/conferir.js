@@ -59,7 +59,7 @@ function confFaltam() {
 
 function confDesenharPedido() {
   const box = $('#confPedido');
-  if (!confAtual) { box.hidden = true; $('#confRot').textContent = 'Bipe a etiqueta do pedido'; $('#confScan').placeholder = 'Etiqueta (rastreio) ou nº do pedido'; confDesenharLista(); return; }
+  if (!confAtual) { box.hidden = true; $('#confRot').textContent = 'Bipe a etiqueta do pedido'; $('#confScan').placeholder = 'Etiqueta (código de barras ou QR) ou nº do pedido'; confDesenharLista(); return; }
   const { pedido: p, itens, ignorados, sem_vinculo: sv } = confAtual.dados;
   const total = itens.reduce((s, i) => s + i.quantidade, 0);
   const lidos = total - confFaltam();
@@ -117,14 +117,26 @@ async function confConcluir() {
   } finally { confConcluindo = false; }
 }
 
+// O código lido é a etiqueta deste pedido? Vale o código de barras (rastreio), o nº do pedido
+// ou um QR Code que traga um deles no meio de outros dados (link, campos separados, pontuação trocada).
+function confEtiquetaDe(codigo, p) {
+  const c = codigo.toLowerCase();
+  const r = (p.rastreio || '').toLowerCase();
+  const id = String(p.id).toLowerCase();
+  if (c === r || c === id) return true;
+  const pedacos = (codigo.match(/[A-Za-z0-9]{8,}/g) || []).map((x) => x.toLowerCase());
+  if ((r && pedacos.includes(r)) || pedacos.includes(id)) return true;
+  return codigo.length >= 12 && ((r.length >= 8 && c.includes(r)) || (id.length >= 8 && c.includes(id)));
+}
+
 // Cada código lido (leitor, teclado ou câmera) passa por aqui.
 async function confCodigo(codigo) {
   codigo = String(codigo).trim();
   if (!codigo) return;
   if (!confAtual) { await confAbrir(codigo); return; }
   const { pedido, itens, sem_vinculo: sv } = confAtual.dados;
-  if (codigo.toLowerCase() === (pedido.rastreio || '').toLowerCase() || codigo === pedido.id) { confMsg('pend', 'Essa etiqueta já está aberta', 'Agora bipe os produtos.'); return; }
-  const outro = confLista.find((p) => p.status === 'pendente' && (p.rastreio.toLowerCase() === codigo.toLowerCase() || p.id === codigo));
+  if (confEtiquetaDe(codigo, pedido)) { confMsg('pend', 'Essa etiqueta já está aberta', 'Agora bipe os produtos.'); return; }
+  const outro = confLista.find((p) => p.status === 'pendente' && p.id !== pedido.id && confEtiquetaDe(codigo, p));
   if (outro) { beep(0); confMsg('er', 'Você bipou a etiqueta de outro pedido', `Termine o pedido ${esc(pedido.id)} ou clique em "Fechar pedido" para trocar.`); return; }
   if (sv.length) { beep(0); confMsg('er', 'Pedido travado', 'Há anúncio sem vínculo com o estoque. Vincule e bipe a etiqueta de novo.'); return; }
   const prod = find(codigo);
@@ -272,11 +284,18 @@ function alertaVinculo(tr, msg) {
 }
 
 // ---------- Eventos da tela ----------
+// Leitor 2D lendo QR Code: se o conteúdo tem quebra de linha, chegam vários Enter em sequência.
+// Tudo o que chega em até 120 ms vira uma leitura só (ninguém aperta Enter duas vezes tão rápido).
+let confBuffer = null;
+let confBufTimer = null;
 $('#confScan').addEventListener('keydown', (e) => {
   if (e.key !== 'Enter') return;
-  const c = e.target.value.trim();
+  e.preventDefault();
+  const c = e.target.value;
   e.target.value = '';
-  if (c) confCodigo(c);
+  confBuffer = confBuffer === null ? c : confBuffer + '\n' + c;
+  clearTimeout(confBufTimer);
+  confBufTimer = setTimeout(() => { const t = confBuffer.trim(); confBuffer = null; if (t) confCodigo(t); }, 120);
 });
 $('#confCam').onclick = camAbrir;
 $('#confFiltro').onclick = (e) => { const b = e.target.closest('button[data-v]'); if (b) { confFiltro = b.dataset.v; confDesenharLista(); } };
