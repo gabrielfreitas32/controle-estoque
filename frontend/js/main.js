@@ -1,6 +1,6 @@
 // Login, navegação entre abas e inicialização. Deve ser o último script carregado.
-const ABAS = ['bipar', 'estoque', 'ranking', 'repo', 'cadastro', 'hist', 'inv', 'usuarios'];
-const TITULOS = { bipar: 'Bipar', estoque: 'Estoque', ranking: 'Ranking de vendas', repo: 'Reposição', cadastro: 'Cadastro', hist: 'Histórico', inv: 'Inventário', usuarios: 'Usuários' };
+const ABAS = ['bipar', 'conf', 'estoque', 'ranking', 'repo', 'cadastro', 'hist', 'inv', 'usuarios'];
+const TITULOS = { bipar: 'Bipar', estoque: 'Estoque', ranking: 'Ranking de vendas', repo: 'Reposição', conf: 'Conferir pedidos', cadastro: 'Cadastro', hist: 'Histórico', inv: 'Inventário', usuarios: 'Usuários' };
 
 async function go(t) {
   if (!ehAdmin() && ['repo', 'cadastro', 'inv', 'usuarios'].includes(t)) t = 'bipar';
@@ -11,7 +11,7 @@ async function go(t) {
     if (b.dataset.t === t) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
   // No celular, Cadastro/Inventário/Usuários ficam no "Mais": ele aparece marcado quando uma delas está aberta.
-  $('#bMais').classList.toggle('on', ['repo', 'cadastro', 'inv', 'usuarios'].includes(t));
+  $('#bMais').classList.toggle('on', ['conf', 'repo', 'cadastro', 'inv', 'usuarios'].includes(t));
   $('#tituloTela').textContent = TITULOS[t];
   document.title = TITULOS[t] + ' · Controle de Estoque';
   try { if (t !== 'bipar' && t !== 'hist' && t !== 'ranking' && t !== 'repo') await carregar(); } catch (e) { /* api() já trata sessão expirada */ }
@@ -22,6 +22,7 @@ async function go(t) {
   if (t === 'hist') hist();
   if (t === 'ranking') ranking();
   if (t === 'repo') reposicao();
+  if (t === 'conf') conferir();
   if (t === 'inv') { ctab(); $('#cscan').focus(); }
   if (t === 'usuarios') usuariosTela();
 }

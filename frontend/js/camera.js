@@ -71,9 +71,9 @@ function camAceitar(codigo) {
   camUltimo = codigo; camUltimoEm = agora; camSemCodigoDesde = 0;
   if (navigator.vibrate) navigator.vibrate(60);
   camMsg('Lido: ' + codigo);
-  registrarCodigo(codigo);
+  if (tab === 'conf') confCodigo(codigo); else registrarCodigo(codigo);
 }
 
 $('#bCamera').onclick = camAbrir;
 $('#cFechar').onclick = () => $('#dCamera').close();
-$('#dCamera').addEventListener('close', () => { camParar(); camUltimo = null; $('#scan').focus(); });
+$('#dCamera').addEventListener('close', () => { camParar(); camUltimo = null; (tab === 'conf' ? $('#confScan') : $('#scan')).focus(); });

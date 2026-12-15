@@ -31,3 +31,7 @@ nuvem/publicar-log.txt
 backend/Balanço.txt
 servidor-log.txt
 nuvem/npm
+
+# Planilhas de pedidos exportadas (têm dados de clientes: nunca subir)
+*.xlsx
+Export_Order*

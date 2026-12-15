@@ -2,6 +2,7 @@
 // O D1 não tem transação aberta: cada operação que grava vira um "lote" (batch), que grava tudo ou nada.
 // Saldo negativo é impedido pelo próprio banco (CHECK saldo >= 0): se faltar estoque, o lote inteiro é desfeito.
 import { ErroNegocio, invalido } from './erros.js';
+import { ESQUEMA_PEDIDOS } from './esquema-pedidos.js';
 import { inicioDoDia, periodosRanking } from './hora.js';
 
 export const JANELA_DESFAZER_MS = 2 * 60_000; // o operador pode desfazer o próprio bipe por até 2 minutos
@@ -42,6 +43,8 @@ export async function garantirEsquema(db) {
   } catch (e) {
     if (!/duplicate column/i.test(String(e && e.message))) throw e;
   }
+  // Tabelas da conferência de pedidos (o publicar também cria; aqui é garantia para quem só atualizou o código).
+  await db.batch(ESQUEMA_PEDIDOS.map((c) => db.prepare(c)));
   esquemaConferido = true;
 }
 

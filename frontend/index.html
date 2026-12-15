@@ -49,6 +49,7 @@
   <symbol id="i-chave" viewBox="0 0 24 24"><circle cx="8" cy="15.5" r="3.8"/><path d="m10.8 12.8 8.4-8.4M16.2 7.4l2.4 2.4M13.9 9.7l1.9 1.9"/></symbol>
   <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.6-2.2h5.8L16.5 7h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.8" r="3.4"/></symbol>
   <symbol id="i-repor" viewBox="0 0 24 24"><path d="M3.5 4.5h2.2l2.1 10.3h10.1l2-7.3H6.6"/><circle cx="9.6" cy="18.8" r="1.4"/><circle cx="16.4" cy="18.8" r="1.4"/></symbol>
+  <symbol id="i-conferir" viewBox="0 0 24 24"><path d="M4.5 8 12 4l7.5 4v8L12 20l-7.5-4z"/><path d="m8.8 12.2 2.3 2.3 4.3-4.6"/></symbol>
   <symbol id="i-sair" viewBox="0 0 24 24"><path d="M14 4h3.5A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5H14M10 16l-4-4 4-4M6.5 12H15"/></symbol>
 </svg>
 
@@ -59,6 +60,7 @@
   <button class="busca-rapida" id="bBusca" type="button"><span>Buscar produto</span><kbd>Ctrl K</kbd></button>
   <nav id="nav" aria-label="Telas">
     <button class="nav-item" type="button" data-t="bipar"><svg class="ic" aria-hidden="true"><use href="#i-bipar"/></svg><span>Bipar</span></button>
+    <button class="nav-item extra" type="button" data-t="conf"><svg class="ic" aria-hidden="true"><use href="#i-conferir"/></svg><span>Conferir pedidos</span></button>
     <button class="nav-item" type="button" data-t="estoque"><svg class="ic" aria-hidden="true"><use href="#i-estoque"/></svg><span>Estoque</span></button>
     <button class="nav-item" type="button" data-t="hist"><svg class="ic" aria-hidden="true"><use href="#i-hist"/></svg><span>Histórico</span></button>
     <button class="nav-item" type="button" data-t="ranking"><svg class="ic" aria-hidden="true"><use href="#i-ranking"/></svg><span>Ranking</span></button>
@@ -188,6 +190,51 @@
   <div class="tw log"><table id="kList"></table></div>
 </section>
 
+<section id="t-conf" hidden>
+  <!-- Conferência de pedidos: importa o export do UpSeller, abre o pedido pela etiqueta e confere produto a produto -->
+  <div class="conf-topo">
+    <div class="kpis" id="confKpis"></div>
+    <div class="conf-imp">
+      <label class="b" for="confArq">Importar pedidos do UpSeller (.xlsx)</label>
+      <input type="file" id="confArq" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+      <div id="confImpFb" class="fb" hidden></div>
+    </div>
+  </div>
+  <div class="bipar-grade conf-grade">
+    <div class="col-scan">
+      <div class="faixa">
+        <div class="faixa-topo">
+          <label for="confScan" id="confRot">Bipe a etiqueta do pedido</label>
+          <div id="confLeitor" class="leitor off" role="button" tabindex="-1">Leitor inativo</div>
+        </div>
+        <div class="linha-scan">
+          <input id="confScan" autocomplete="off" autocapitalize="off" enterkeyhint="done" placeholder="Etiqueta (rastreio) ou nº do pedido">
+          <kbd class="dica-enter" aria-hidden="true">Enter</kbd>
+          <button id="confCam" class="b-cam" type="button" aria-label="Ler com a câmera" title="Ler com a câmera"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg></button>
+        </div>
+      </div>
+      <div id="confFb" class="resultado vazio" role="status" aria-live="assertive">
+        <div class="r-txt"><p class="r-nome">Nenhum pedido aberto</p><p class="r-info">Bipe o código de barras da etiqueta de envio. O pedido abre com os produtos que devem ir no pacote.</p></div>
+      </div>
+      <div id="confPedido" class="card conf-pedido" hidden></div>
+    </div>
+    <aside class="col-fita" aria-label="Pedidos importados">
+      <div class="conf-lista-topo">
+        <h2 class="h-fita">Pedidos</h2>
+        <div class="periodos mini-grupo" id="confFiltro" role="group" aria-label="Quais pedidos mostrar"><button type="button" data-v="pendente">A conferir</button><button type="button" data-v="conferido">Conferidos</button></div>
+      </div>
+      <input id="confBusca" type="search" placeholder="Buscar pedido, loja ou rastreio" autocomplete="off">
+      <div id="confLista" class="conf-lista"></div>
+    </aside>
+  </div>
+  <div id="confVinc" class="conf-vinc" hidden>
+    <h3>Anúncios sem vínculo com o estoque</h3>
+    <p class="note">O sistema ainda não sabe o que é cada SKU abaixo. Diga uma vez qual produto ou kit ele é, ou marque "Não controlar" (decantes, amostras, itens fora do estoque). Daí em diante ele reconhece sozinho, em qualquer conta.</p>
+    <div class="tw log"><table id="confVincTab"></table></div>
+    <datalist id="dlAlvos"></datalist>
+  </div>
+</section>
+
 <section id="t-repo" hidden>
   <!-- Reposição: quanto cada produto vende, quantos dias o saldo dura e o pedido de compra pronto -->
   <div class="kpis" id="repKpis"></div>
@@ -293,6 +340,7 @@
 <dialog id="dMais" class="folha" aria-label="Mais opções">
   <div class="folha-quem"><span class="avatar" id="maisAvatar" aria-hidden="true"></span><span class="nome"><b id="maisNome"></b><small id="maisPerfil"></small></span></div>
   <div class="folha-itens">
+    <button class="mais-item" type="button" data-t="conf"><svg class="ic" aria-hidden="true"><use href="#i-conferir"/></svg>Conferir pedidos</button>
     <button class="mais-item" type="button" data-t="repo" data-admin><svg class="ic" aria-hidden="true"><use href="#i-repor"/></svg>Reposição</button>
     <button class="mais-item" type="button" data-t="cadastro" data-admin><svg class="ic" aria-hidden="true"><use href="#i-cadastro"/></svg>Cadastro</button>
     <button class="mais-item" type="button" data-t="inv" data-admin><svg class="ic" aria-hidden="true"><use href="#i-inv"/></svg>Inventário</button>
@@ -355,6 +403,8 @@
 <script src="js/historico.js"></script>
 <script src="js/ranking.js"></script>
 <script src="js/reposicao.js"></script>
+<script src="js/xlsx.js"></script>
+<script src="js/conferir.js"></script>
 <script src="js/inventario.js"></script>
 <script src="js/usuarios.js"></script>
 <script src="js/main.js"></script>

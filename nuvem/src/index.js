@@ -3,6 +3,7 @@
 import { ErroNegocio } from './erros.js';
 import { criarEstoque, garantirEsquema } from './estoque.js';
 import { criarUsuarios } from './usuarios.js';
+import { criarPedidos } from './pedidos.js';
 import { criarToken, verificarToken } from './auth.js';
 
 const ADMIN = ['admin'];
@@ -16,6 +17,7 @@ const json = (status, dados) => new Response(JSON.stringify(dados ?? {}), {
 
 // Rotas: [método, caminho com :parâmetros, opções, função]
 function rotas(estoque, usuarios, env) {
+  const pedidos = criarPedidos(env.DB);
   const tokenHoras = Number(env.TOKEN_HORAS || 12);
   const lista = [];
   const r = (metodo, caminho, opcoes, fn) => {
@@ -56,6 +58,15 @@ function rotas(estoque, usuarios, env) {
   r('PUT', '/api/produtos/:ean', { perfis: ADMIN }, ({ params, body, usuario }) => estoque.atualizarProduto(params.ean, body, usuario.nome));
   r('DELETE', '/api/produtos/:ean', { perfis: ADMIN }, ({ params }) => estoque.excluirProduto(params.ean));
   r('POST', '/api/fornecedor/lote', { perfis: ADMIN }, ({ body }) => estoque.definirFornecedor(body.eans, body.fornecedor));
+  // Conferência de pedidos (bancada): importar, abrir pela etiqueta, concluir com baixa. Vínculos: só administrador.
+  r('POST', '/api/pedidos/importar', { perfis: TODOS }, ({ body, usuario }) => pedidos.importar(body.pedidos, usuario.nome));
+  r('GET', '/api/pedidos', { perfis: TODOS }, () => pedidos.listar());
+  r('GET', '/api/pedidos/sem-vinculo', { perfis: TODOS }, () => pedidos.semVinculo());
+  r('GET', '/api/pedidos/abrir/:codigo', { perfis: TODOS }, ({ params }) => pedidos.abrir(params.codigo));
+  r('POST', '/api/pedidos/concluir', { perfis: TODOS }, ({ body, usuario }) => pedidos.concluir(body.id, body.bipes, usuario.nome));
+  r('GET', '/api/vinculos', { perfis: ADMIN }, () => pedidos.listarVinculos());
+  r('POST', '/api/vinculos', { perfis: ADMIN }, ({ body, usuario }) => pedidos.vincular(body, usuario.nome));
+  r('POST', '/api/vinculos/excluir', { perfis: ADMIN }, ({ body }) => pedidos.desvincular(body.chave));
   r('GET', '/api/reposicao', {}, ({ query, usuario }) => estoque.reposicao(query, usuario.perfil === 'admin'));
 
   r('GET', '/api/kits', {}, () => estoque.listarKits());

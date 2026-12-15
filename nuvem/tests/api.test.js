@@ -129,3 +129,18 @@ test('reposição e fornecedor em lote pela API', async () => {
   assert.equal(l.dados.atualizados, 1);
   assert.equal((await chamar('GET', '/api/produtos', null, tokenAdmin)).dados.find((p) => p.ean === '900').fornecedor, 'Distribuidora W');
 });
+
+test('conferência de pedidos pela API: operador confere, só admin vincula', async () => {
+  await chamar('POST', '/api/produtos', { ean: '950', nome: 'Creme Conferência', saldo: 5 }, tokenAdmin);
+  const imp = await chamar('POST', '/api/pedidos/importar', { pedidos: [{ id: 'PX1', rastreio: 'BR950', plataforma: 'Shopee', loja: 'teste', itens: [{ sku: 'CRM950', anuncio: 'Creme', quantidade: 2 }] }] }, tokenOp);
+  assert.equal(imp.status, 200);
+  assert.equal(imp.dados.sem_vinculo, 1);
+  assert.equal((await chamar('POST', '/api/vinculos', { sku: 'CRM950', tipo: 'produto', alvo: '950' }, tokenOp)).status, 403);
+  assert.equal((await chamar('POST', '/api/vinculos', { sku: 'CRM950', tipo: 'produto', alvo: '950' }, tokenAdmin)).status, 200);
+  const ab = await chamar('GET', '/api/pedidos/abrir/BR950', null, tokenOp);
+  assert.equal(ab.dados.itens[0].quantidade, 2);
+  const fim = await chamar('POST', '/api/pedidos/concluir', { id: 'PX1', bipes: { 950: 2 } }, tokenOp);
+  assert.equal(fim.status, 200);
+  assert.equal((await chamar('GET', '/api/produtos', null, tokenAdmin)).dados.find((p) => p.ean === '950').saldo, 3);
+  assert.equal((await chamar('GET', '/api/vinculos', null, tokenAdmin)).dados.length, 1);
+});

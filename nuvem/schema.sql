@@ -74,3 +74,39 @@ CREATE TABLE IF NOT EXISTS tentativas_login (
   janela        INTEGER NOT NULL,
   bloqueado_ate INTEGER NOT NULL
 );
+
+-- Conferência de pedidos: pedidos importados do UpSeller (só o necessário: nada de nome ou endereço do comprador).
+CREATE TABLE IF NOT EXISTS pedidos (
+  id            TEXT PRIMARY KEY,            -- nº do pedido na plataforma (Shopee, TikTok, Mercado Livre)
+  rastreio      TEXT NOT NULL DEFAULT '',     -- código de barras da etiqueta
+  plataforma    TEXT NOT NULL DEFAULT '',
+  loja          TEXT NOT NULL DEFAULT '',
+  prazo         TEXT NOT NULL DEFAULT '',
+  nota          TEXT NOT NULL DEFAULT '',     -- observação do comprador
+  status        TEXT NOT NULL DEFAULT 'pendente' CHECK (status IN ('pendente','conferido')),
+  importado_em  INTEGER NOT NULL,
+  conferido_em  INTEGER,
+  conferido_por TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_ped_rastreio ON pedidos (rastreio);
+CREATE INDEX IF NOT EXISTS idx_ped_status ON pedidos (status);
+
+CREATE TABLE IF NOT EXISTS pedido_itens (
+  pedido_id  TEXT NOT NULL REFERENCES pedidos (id) ON DELETE CASCADE,
+  linha      INTEGER NOT NULL,
+  sku        TEXT NOT NULL DEFAULT '',        -- SKU do anúncio
+  anuncio    TEXT NOT NULL DEFAULT '',
+  variacao   TEXT NOT NULL DEFAULT '',
+  quantidade INTEGER NOT NULL CHECK (quantidade > 0),
+  PRIMARY KEY (pedido_id, linha)
+);
+
+-- O que cada SKU de anúncio é no estoque: um produto (×quantidade), um kit, ou "não controlar" (decantes, amostras).
+CREATE TABLE IF NOT EXISTS vinculos (
+  chave      TEXT PRIMARY KEY COLLATE NOCASE,  -- "SKU" (qualquer variação) ou "SKU|variação"
+  tipo       TEXT NOT NULL CHECK (tipo IN ('produto','kit','ignorar')),
+  alvo       TEXT NOT NULL DEFAULT '',
+  quantidade INTEGER NOT NULL DEFAULT 1 CHECK (quantidade > 0),
+  criado_por TEXT NOT NULL DEFAULT '',
+  criado_em  INTEGER NOT NULL
+);

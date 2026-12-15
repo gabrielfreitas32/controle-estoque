@@ -1,0 +1,280 @@
+// Tela Conferir pedidos: bipa a etiqueta, o sistema mostra o que vai no pacote, bipa produto a produto.
+// Bipou tudo certo: a baixa sai sozinha, num lote só. Produto errado ou a mais: apito de erro e nada conta.
+let confLista = [];
+let confFiltro = 'pendente';
+let confAtual = null; // { dados: resposta de /pedidos/abrir, lidos: { ean: quantidade } }
+let confConcluindo = false;
+let confSemVinculo = [];
+
+const hhmm = (t) => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+async function conferir() {
+  marcarGrupo('#confFiltro', confFiltro);
+  await confAtualizarLista();
+  if (ehAdmin()) confVinculos();
+  setTimeout(() => $('#confScan').focus(), 50);
+}
+
+async function confAtualizarLista() {
+  try { confLista = await api('GET', '/pedidos'); } catch (e) { $('#confLista').innerHTML = `<p class="note">${esc(e.message)}</p>`; return; }
+  confKpis();
+  confDesenharLista();
+}
+
+function confKpis() {
+  const pend = confLista.filter((p) => p.status === 'pendente');
+  const conf = confLista.filter((p) => p.status === 'conferido');
+  const sv = pend.filter((p) => p.sem_vinculo > 0).length;
+  $('#confKpis').innerHTML =
+    `<div class="kpi"><div class="k">A conferir</div><div class="n">${pend.length}</div><span class="var">${pend.reduce((s, p) => s + p.unidades, 0)} unidades nos pacotes</span></div>` +
+    `<div class="kpi"><div class="k">Conferidos (24 h)</div><div class="n">${conf.length}</div><span class="var">baixa feita no estoque</span></div>` +
+    `<div class="kpi"><div class="k">Pedidos travados</div><div class="n${sv ? ' alerta-n' : ''}">${sv}</div><span class="var">${sv ? 'têm anúncio sem vínculo' + (ehAdmin() ? ' (veja abaixo)' : ' (peça ao administrador)') : 'tudo vinculado'}</span></div>`;
+}
+
+function confDesenharLista() {
+  marcarGrupo('#confFiltro', confFiltro);
+  const q = $('#confBusca').value.trim().toLowerCase();
+  const lista = confLista.filter((p) => p.status === confFiltro && (!q || [p.id, p.rastreio, p.loja, p.plataforma].join(' ').toLowerCase().includes(q)));
+  $('#confLista').innerHTML = lista.map((p) => {
+    const aberto = confAtual && confAtual.dados.pedido.id === p.id;
+    const sit = p.status === 'conferido' ? `<span class="sit ok-t">conferido ${hhmm(p.conferido_em)} · ${esc(p.conferido_por || '')}</span>`
+      : p.sem_vinculo ? `<span class="sit zero">${p.sem_vinculo} sem vínculo</span>` : `<span class="note">${p.unidades} un.${p.ignorados ? ' + ' + p.ignorados + ' fora do estoque' : ''}</span>`;
+    return `<button type="button" class="conf-item${aberto ? ' on' : ''}" data-abrir="${esc(p.id)}"><span class="ci-l"><b>${esc(p.loja || p.plataforma)}</b><span>${esc(p.id)}${p.rastreio ? ' · ' + esc(p.rastreio) : ''}</span></span><span class="ci-r">${sit}</span></button>`;
+  }).join('') || `<p class="note">${confFiltro === 'pendente' ? 'Nenhum pedido a conferir. Importe o arquivo de pedidos do UpSeller.' : 'Nenhum pedido conferido nas últimas 24 horas.'}</p>`;
+}
+
+// ---------- Resultado do bipe ----------
+function confMsg(tipo, titulo, info, extra = '') {
+  const f = $('#confFb');
+  f.className = 'resultado ' + (tipo === 'ok' ? 'ok' : tipo === 'er' ? 'er' : tipo === 'fim' ? 'ok conf-fim' : 'pendente');
+  f.innerHTML = `<div class="r-txt"><p class="r-tipo">${esc(tipo === 'er' ? 'Atenção' : tipo === 'fim' ? 'Pedido conferido' : tipo === 'ok' ? 'Certo' : 'Pedido aberto')}</p><p class="r-nome">${esc(titulo)}</p>${info ? `<p class="r-info">${info}</p>` : ''}${extra}</div>`;
+  piscar(f);
+}
+
+// ---------- Pedido aberto ----------
+function confFaltam() {
+  if (!confAtual) return 0;
+  return confAtual.dados.itens.reduce((s, i) => s + Math.max(0, i.quantidade - (confAtual.lidos[i.ean] || 0)), 0);
+}
+
+function confDesenharPedido() {
+  const box = $('#confPedido');
+  if (!confAtual) { box.hidden = true; $('#confRot').textContent = 'Bipe a etiqueta do pedido'; $('#confScan').placeholder = 'Etiqueta (rastreio) ou nº do pedido'; confDesenharLista(); return; }
+  const { pedido: p, itens, ignorados, sem_vinculo: sv } = confAtual.dados;
+  const total = itens.reduce((s, i) => s + i.quantidade, 0);
+  const lidos = total - confFaltam();
+  $('#confRot').textContent = sv.length ? 'Pedido travado: há anúncio sem vínculo' : `Bipe os produtos (${lidos} de ${total})`;
+  $('#confScan').placeholder = 'Bipe o produto';
+  box.hidden = false;
+  box.innerHTML =
+    `<div class="cp-topo"><div><span class="cp-loja">${esc(p.plataforma)} · ${esc(p.loja)}</span><b>Pedido ${esc(p.id)}</b><span class="note">${p.rastreio ? 'Rastreio ' + esc(p.rastreio) : ''}${p.prazo ? ' · enviar até ' + esc(p.prazo.slice(0, 10).split('-').reverse().join('/')) : ''}</span></div>` +
+    `<div class="cp-prog" aria-label="Progresso"><span>${lidos}/${total}</span><i style="--p:${total ? Math.round((lidos / total) * 100) : 100}%"></i></div></div>` +
+    (p.nota ? `<p class="cp-nota"><b>Recado do comprador:</b> ${esc(p.nota)}</p>` : '') +
+    `<ul class="cp-itens">${itens.map((i) => {
+      const n = confAtual.lidos[i.ean] || 0;
+      const ok = n >= i.quantidade;
+      return `<li class="${ok ? 'ok' : n ? 'parcial' : ''}"><span class="cp-q">${n}/${i.quantidade}</span><span class="cp-n"><b>${esc(i.nome)}</b><span class="note">${esc(i.ean)}${i.origens.length ? ' · ' + esc(i.origens.join(' + ')) : ''}</span></span><span class="cp-ok" aria-hidden="true">${ok ? '✓' : ''}</span></li>`;
+    }).join('')}</ul>` +
+    (ignorados.length ? `<p class="note cp-fora">Fora do controle de estoque (não precisa bipar): ${ignorados.map((l) => esc(l.anuncio.slice(0, 50) + (l.variacao ? ' · ' + l.variacao : '')) + ' ×' + l.quantidade).join('; ')}</p>` : '') +
+    (sv.length ? `<div class="cp-sv"><b>Sem vínculo com o estoque:</b><ul>${sv.map((l) => `<li>${esc(l.sku || '(sem SKU)')} · ${esc(l.anuncio.slice(0, 60))}${l.variacao ? ' · ' + esc(l.variacao) : ''} ×${l.quantidade}</li>`).join('')}</ul>${ehAdmin() ? '<p>Vincule no quadro "Anúncios sem vínculo", no fim da tela, e bipe a etiqueta de novo.</p>' : '<p>Peça a um administrador para vincular esse anúncio.</p>'}</div>` : '') +
+    `<div class="cp-acoes">${!itens.length && !sv.length ? '<button class="b" type="button" id="confSoMarcar">Marcar como conferido</button>' : ''}<button class="b g" type="button" id="confRecomecar">Recomeçar a contagem</button><button class="b g" type="button" id="confFechar">Fechar pedido</button></div>`;
+  confDesenharLista();
+}
+
+async function confAbrir(codigo) {
+  let d;
+  try { d = await api('GET', '/pedidos/abrir/' + encodeURIComponent(codigo)); } catch (e) {
+    beep(0); confMsg('er', e.message, ''); return;
+  }
+  if (d.pedido.status === 'conferido') {
+    beep(0);
+    confMsg('er', 'Esse pedido já foi conferido', `${esc(d.pedido.loja)} · ${esc(d.pedido.id)} · por ${esc(d.pedido.conferido_por || '')} às ${hhmm(d.pedido.conferido_em)}. Não precisa bipar de novo.`);
+    return;
+  }
+  confAtual = { dados: d, lidos: {} };
+  beep(1);
+  if (d.sem_vinculo.length) confMsg('er', `Pedido ${d.pedido.id}: não dá para conferir ainda`, `${d.sem_vinculo.length} anúncio(s) sem vínculo com o estoque.`);
+  else if (!d.itens.length) confMsg('pend', `Pedido ${d.pedido.id}`, 'Só tem itens fora do controle de estoque. Confira o pacote e clique em "Marcar como conferido".');
+  else confMsg('pend', `${d.itens.reduce((s, i) => s + i.quantidade, 0)} unidade(s) para bipar`, `${esc(d.pedido.loja)} · pedido ${esc(d.pedido.id)}`);
+  confDesenharPedido();
+}
+
+async function confConcluir() {
+  if (confConcluindo || !confAtual) return;
+  confConcluindo = true;
+  const { pedido } = confAtual.dados;
+  try {
+    const r = await api('POST', '/pedidos/concluir', { id: pedido.id, bipes: confAtual.lidos });
+    beep(1); setTimeout(() => beep(1), 160);
+    const baixas = r.baixas.map((b) => `${esc(b.nome)} ×${b.quantidade} (fica ${b.saldo})`).join('<br>');
+    confMsg('fim', `Pedido ${pedido.id} conferido`, baixas ? 'Baixa feita:<br>' + baixas : 'Sem produtos do estoque neste pedido.');
+    confAtual = null;
+    confDesenharPedido();
+    confAtualizarLista();
+  } catch (e) {
+    beep(0);
+    confMsg('er', 'Não deu para concluir', esc(e.message));
+  } finally { confConcluindo = false; }
+}
+
+// Cada código lido (leitor, teclado ou câmera) passa por aqui.
+async function confCodigo(codigo) {
+  codigo = String(codigo).trim();
+  if (!codigo) return;
+  if (!confAtual) { await confAbrir(codigo); return; }
+  const { pedido, itens, sem_vinculo: sv } = confAtual.dados;
+  if (codigo.toLowerCase() === (pedido.rastreio || '').toLowerCase() || codigo === pedido.id) { confMsg('pend', 'Essa etiqueta já está aberta', 'Agora bipe os produtos.'); return; }
+  const outro = confLista.find((p) => p.status === 'pendente' && (p.rastreio.toLowerCase() === codigo.toLowerCase() || p.id === codigo));
+  if (outro) { beep(0); confMsg('er', 'Você bipou a etiqueta de outro pedido', `Termine o pedido ${esc(pedido.id)} ou clique em "Fechar pedido" para trocar.`); return; }
+  if (sv.length) { beep(0); confMsg('er', 'Pedido travado', 'Há anúncio sem vínculo com o estoque. Vincule e bipe a etiqueta de novo.'); return; }
+  const prod = find(codigo);
+  if (!prod) { beep(0); confMsg('er', 'Código não cadastrado: ' + codigo, 'Esse produto não está no sistema.'); return; }
+  const it = itens.find((i) => i.ean === prod.ean);
+  if (!it) { beep(0); confMsg('er', 'Não é deste pedido: ' + prod.name, 'Tire esse produto do pacote.'); return; }
+  const n = confAtual.lidos[it.ean] || 0;
+  if (n >= it.quantidade) { beep(0); confMsg('er', 'Sobrando: ' + it.nome, `O pedido leva ${it.quantidade} e já foram bipados ${n}. Tire o excedente do pacote.`); return; }
+  confAtual.lidos[it.ean] = n + 1;
+  beep(1);
+  const faltam = confFaltam();
+  confMsg('ok', it.nome, `${n + 1} de ${it.quantidade}${faltam ? ` · faltam ${faltam} unidade(s) no pedido` : ''}`);
+  confDesenharPedido();
+  if (!faltam) await confConcluir();
+}
+
+// ---------- Importar arquivo ----------
+$('#confArq').onchange = async (e) => {
+  const arq = e.target.files[0];
+  e.target.value = '';
+  if (!arq) return;
+  const fbEl = $('#confImpFb');
+  fb(fbEl, 'Lendo ' + esc(arq.name) + '…', 1);
+  try {
+    const { pedidos, cancelados } = pedidosDoUpSeller(await lerPlanilhaXlsx(await arq.arrayBuffer()));
+    if (!pedidos.length) throw new Error('Nenhum pedido com produtos no arquivo.');
+    const soma = { novos: 0, atualizados: 0, ja_conferidos: 0, sem_vinculo: 0 };
+    for (let i = 0; i < pedidos.length; i += 300) {
+      const r = await api('POST', '/pedidos/importar', { pedidos: pedidos.slice(i, i + 300) });
+      soma.novos += r.novos; soma.atualizados += r.atualizados; soma.ja_conferidos += r.ja_conferidos; soma.sem_vinculo = r.sem_vinculo;
+    }
+    fb(fbEl, `${pedidos.length} pedido(s) lidos: ${soma.novos} novo(s), ${soma.atualizados} atualizado(s)${soma.ja_conferidos ? `, ${soma.ja_conferidos} já conferido(s) (ignorados)` : ''}${cancelados ? `, ${cancelados} linha(s) de cancelados fora` : ''}.` +
+      (soma.sem_vinculo ? ` ${soma.sem_vinculo} anúncio(s) sem vínculo.` : ''), 1, true);
+    confFiltro = 'pendente';
+    await confAtualizarLista();
+    if (ehAdmin()) confVinculos();
+  } catch (err) { fb(fbEl, esc(err.message), 0, true); }
+};
+
+// ---------- Vínculos (administrador) ----------
+const confNorm = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const PALAVRAS_VAZIAS = new Set(['com', 'para', 'sem', 'kit', 'original', 'originais', 'feminino', 'masculino', 'unidade', 'unidades', 'cada', 'perfume',
+  'perfumes', 'leia', 'descricao', 'padrao', 'colonia', 'deo', 'body', 'creme', 'hidratante', 'corporal', 'capilar', 'linha', 'fragrancia', 'fragrancias', 'diversas',
+  'perfumado', 'amostra', 'amostr', 'escolher', 'ciclo', 'granado', 'phebo', 'eudora', 'siage', 'cosmeticos']);
+// Palavras com número (200ml, 100ml) e nomes de marca não contam: só o que diferencia o produto.
+const tokens = (t) => new Set(confNorm(t).split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !/\d/.test(w) && !PALAVRAS_VAZIAS.has(w)));
+
+// Sugestão pelo nome, só quando é bem clara: 2+ palavras próprias em comum (a variação pesa o dobro) e nenhum
+// outro produto empatado. Anúncio de kit não recebe sugestão (o certo é vincular a um kit cadastrado).
+function confSugerir(l) {
+  if (/^\s*kit\b/i.test(l.anuncio)) return null;
+  const ta = tokens(l.anuncio);
+  const tv = tokens(l.variacao);
+  const notas = Object.values(S.products).map((p) => {
+    let s = 0; let n = 0;
+    tokens(p.name).forEach((w) => { if (tv.has(w)) { s += 2; n += 1; } else if (ta.has(w)) { s += 1; n += 1; } });
+    return { p, s, n };
+  }).sort((a, b) => b.s - a.s);
+  const [m, seg] = notas;
+  if (!m || m.n < 2 || m.s < 3 || (seg && seg.s >= m.s)) return null;
+  return m.p;
+}
+const rotuloAlvo = (p) => `${p.name} · ${p.ean}`;
+
+async function confVinculos() {
+  try { confSemVinculo = await api('GET', '/pedidos/sem-vinculo'); } catch (e) { return; }
+  $('#confVinc').hidden = !confSemVinculo.length;
+  if (!confSemVinculo.length) return;
+  $('#dlAlvos').innerHTML = Object.values(S.products).sort((a, b) => a.name.localeCompare(b.name)).map((p) => `<option value="${esc(rotuloAlvo(p))}">`).join('') +
+    Object.values(S.kits).map((k) => `<option value="${esc('Kit: ' + k.name + ' · ' + k.code)}">`).join('');
+  const varias = {};
+  confSemVinculo.forEach((l) => { varias[l.sku] = (varias[l.sku] || 0) + 1; });
+  $('#confVincTab').innerHTML = '<tr><th>Anúncio</th><th class="num">Pedidos</th><th>É qual produto ou kit do estoque?</th><th class="num">Un. por anúncio</th><th></th></tr>' +
+    confSemVinculo.map((l, i) => {
+      const sug = confSugerir(l);
+      return `<tr data-i="${i}"><td><span class="p">${esc(l.sku || '(sem SKU)')}${l.variacao ? ' · ' + esc(l.variacao) : ''}</span><span class="sub">${esc(l.anuncio.slice(0, 90))}</span>` +
+        (l.variacao ? `<label class="cv-var"><input type="checkbox" data-so ${varias[l.sku] > 1 ? 'checked' : ''}> vale só para a variação "${esc(l.variacao)}"</label>` : '') + '</td>' +
+        `<td class="num">${l.pedidos}</td>` +
+        `<td><input list="dlAlvos" data-alvo placeholder="Digite o nome ou o EAN" value="${sug ? esc(rotuloAlvo(sug)) : ''}" class="${sug ? 'sugestao' : ''}" title="${sug ? 'Sugestão pelo nome: confira antes de vincular' : ''}">${sug ? '<span class="sub cv-sug">sugestão pelo nome, confira</span>' : ''}</td>` +
+        `<td class="num"><input type="number" min="1" max="100" value="${/kit\s*(\d+)|(\d+)\s*unidades/i.test(l.anuncio + ' ' + l.variacao) ? (RegExp.$1 || RegExp.$2) : 1}" data-q class="cv-q"></td>` +
+        `<td class="cv-acoes"><button class="b mini" type="button" data-vincular>Vincular</button><button class="b g mini" type="button" data-ignorar>Não controlar</button></td></tr>`;
+    }).join('');
+}
+
+$('#confVincTab').addEventListener('input', (e) => { if (e.target.dataset.alvo !== undefined) { e.target.classList.remove('sugestao'); const s = e.target.parentElement.querySelector('.cv-sug'); if (s) s.remove(); } });
+$('#confVincTab').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-vincular],[data-ignorar]');
+  if (!b) return;
+  const tr = b.closest('tr');
+  const l = confSemVinculo[Number(tr.dataset.i)];
+  const so = tr.querySelector('[data-so]');
+  const corpo = { sku: l.sku, variacao: l.variacao, so_variacao: !!(so && so.checked), quantidade: Number(tr.querySelector('[data-q]').value) || 1 };
+  if (b.dataset.ignorar !== undefined) corpo.tipo = 'ignorar';
+  else {
+    const v = tr.querySelector('[data-alvo]').value.trim();
+    const cod = v.includes('·') ? v.split('·').pop().trim() : v;
+    if (!cod) { tr.querySelector('[data-alvo]').focus(); return; }
+    corpo.tipo = /^kit:/i.test(v) || S.kits[cod.toUpperCase()] ? 'kit' : 'produto';
+    corpo.alvo = cod;
+  }
+  b.disabled = true;
+  try {
+    await api('POST', '/vinculos', corpo);
+    tr.classList.add('feito');
+    setTimeout(async () => { await confVinculos(); await confAtualizarLista(); }, 250);
+  } catch (err) { b.disabled = false; alertaVinculo(tr, err.message); }
+});
+function alertaVinculo(tr, msg) {
+  let el = tr.querySelector('.cv-erro');
+  if (!el) { el = document.createElement('span'); el.className = 'sub cv-erro'; tr.children[2].appendChild(el); }
+  el.textContent = msg;
+}
+
+// ---------- Eventos da tela ----------
+$('#confScan').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+  const c = e.target.value.trim();
+  e.target.value = '';
+  if (c) confCodigo(c);
+});
+$('#confCam').onclick = camAbrir;
+$('#confFiltro').onclick = (e) => { const b = e.target.closest('button[data-v]'); if (b) { confFiltro = b.dataset.v; confDesenharLista(); } };
+$('#confBusca').oninput = confDesenharLista;
+$('#confLista').onclick = (e) => {
+  const b = e.target.closest('[data-abrir]');
+  if (!b) return;
+  if (confAtual && confAtual.dados.pedido.id !== b.dataset.abrir && confFaltam() < confAtual.dados.itens.reduce((s, i) => s + i.quantidade, 0)) {
+    confMsg('er', 'Há um pedido pela metade', `Termine o pedido ${esc(confAtual.dados.pedido.id)} ou clique em "Fechar pedido".`); beep(0); return;
+  }
+  confAtual = null;
+  confAbrir(b.dataset.abrir);
+};
+$('#confPedido').onclick = (e) => {
+  if (e.target.id === 'confRecomecar' && confAtual) { confAtual.lidos = {}; confMsg('pend', 'Contagem zerada', 'Bipe os produtos do pacote de novo.'); confDesenharPedido(); }
+  if (e.target.id === 'confFechar') { confAtual = null; confMsg('pend', 'Pedido fechado sem baixa', 'Nada foi gravado. Bipe outra etiqueta.'); confDesenharPedido(); }
+  if (e.target.id === 'confSoMarcar') confConcluir();
+  $('#confScan').focus();
+};
+
+// Leitor sempre pronto nesta tela: o foco volta ao campo quando sai de um botão.
+function confMarcarLeitor() {
+  const ativo = tab === 'conf' && document.activeElement === $('#confScan') && document.hasFocus();
+  $('#confLeitor').className = 'leitor ' + (ativo ? 'ok' : 'off');
+  $('#confLeitor').textContent = ativo ? 'Leitor pronto' : 'Toque para ativar o leitor';
+}
+$('#confLeitor').onclick = () => $('#confScan').focus();
+$('#confScan').addEventListener('focus', confMarcarLeitor);
+$('#confScan').addEventListener('blur', () => setTimeout(() => {
+  if (tab === 'conf' && !$('#app').hidden && !CAMPOS_TEXTO.includes(document.activeElement.tagName) && !document.querySelector('dialog[open]')) $('#confScan').focus();
+  confMarcarLeitor();
+}, 0));
+window.addEventListener('focus', confMarcarLeitor);
+window.addEventListener('blur', confMarcarLeitor);
