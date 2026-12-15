@@ -52,6 +52,7 @@
   <symbol id="i-conferir" viewBox="0 0 24 24"><path d="M4.5 8 12 4l7.5 4v8L12 20l-7.5-4z"/><path d="m8.8 12.2 2.3 2.3 4.3-4.6"/></symbol>
   <symbol id="i-relatorio" viewBox="0 0 24 24"><path d="M6.5 3.5h8l3 3v14h-11z"/><path d="M9.5 16.5v-3m3 3v-6m3 6v-4.5"/></symbol>
   <symbol id="i-nota" viewBox="0 0 24 24"><path d="M6.5 3.5h11v17l-2.2-1.4-2 1.4-2-1.4-2 1.4-2.8-1.4z"/><path d="M9.5 8.5h5m-5 3.5h5"/></symbol>
+  <symbol id="i-zer" viewBox="0 0 24 24"><path d="M12 3.6 2.8 19.4h18.4z"/><path d="M12 9.6v4.6m0 2.6v.2"/></symbol>
   <symbol id="i-sair" viewBox="0 0 24 24"><path d="M14 4h3.5A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5H14M10 16l-4-4 4-4M6.5 12H15"/></symbol>
 </svg>
 
@@ -63,6 +64,7 @@
   <nav id="nav" aria-label="Telas">
     <button class="nav-item" type="button" data-t="bipar"><svg class="ic" aria-hidden="true"><use href="#i-bipar"/></svg><span>Bipar</span></button>
     <button class="nav-item extra" type="button" data-t="conf"><svg class="ic" aria-hidden="true"><use href="#i-conferir"/></svg><span>Conferir pedidos</span></button>
+    <button class="nav-item extra" type="button" data-t="zer"><svg class="ic" aria-hidden="true"><use href="#i-zer"/></svg><span>Zerados</span></button>
     <button class="nav-item" type="button" data-t="estoque"><svg class="ic" aria-hidden="true"><use href="#i-estoque"/></svg><span>Estoque</span></button>
     <button class="nav-item" type="button" data-t="hist"><svg class="ic" aria-hidden="true"><use href="#i-hist"/></svg><span>Histórico</span></button>
     <button class="nav-item" type="button" data-t="ranking"><svg class="ic" aria-hidden="true"><use href="#i-ranking"/></svg><span>Ranking</span></button>
@@ -252,6 +254,11 @@
   <article id="relDoc" class="rel-doc" aria-live="polite"><p class="note">Carregando…</p></article>
 </section>
 
+<section id="t-zer" hidden>
+  <!-- Zerados: pausar anúncio do que acabou e reativar o que voltou -->
+  <div id="zerArea"></div>
+</section>
+
 <section id="t-nota" hidden>
   <!-- Entrada por nota: o XML da NF-e do fornecedor dá entrada em tudo de uma vez e atualiza o custo -->
   <div class="card nota-abrir">
@@ -374,6 +381,7 @@
   <div class="folha-quem"><span class="avatar" id="maisAvatar" aria-hidden="true"></span><span class="nome"><b id="maisNome"></b><small id="maisPerfil"></small></span></div>
   <div class="folha-itens">
     <button class="mais-item" type="button" data-t="conf"><svg class="ic" aria-hidden="true"><use href="#i-conferir"/></svg>Conferir pedidos</button>
+    <button class="mais-item" type="button" data-t="zer"><svg class="ic" aria-hidden="true"><use href="#i-zer"/></svg>Zerados</button>
     <button class="mais-item" type="button" data-t="repo" data-admin><svg class="ic" aria-hidden="true"><use href="#i-repor"/></svg>Reposição</button>
     <button class="mais-item" type="button" data-t="rel" data-admin><svg class="ic" aria-hidden="true"><use href="#i-relatorio"/></svg>Relatório</button>
     <button class="mais-item" type="button" data-t="nota" data-admin><svg class="ic" aria-hidden="true"><use href="#i-nota"/></svg>Entrada por nota</button>
@@ -440,6 +448,7 @@
 <script src="js/reposicao.js"></script>
 <script src="js/relatorio.js"></script>
 <script src="js/notas.js"></script>
+<script src="js/zerados.js"></script>
 <script src="js/xlsx.js"></script>
 <script src="js/conferir.js"></script>
 <script src="js/inventario.js"></script>

@@ -5,6 +5,7 @@ import { criarEstoque, garantirEsquema } from './estoque.js';
 import { criarUsuarios } from './usuarios.js';
 import { criarPedidos } from './pedidos.js';
 import { criarNotas } from './notas.js';
+import { criarAlertas } from './alertas.js';
 import { criarToken, verificarToken } from './auth.js';
 
 const ADMIN = ['admin'];
@@ -20,6 +21,7 @@ const json = (status, dados) => new Response(JSON.stringify(dados ?? {}), {
 function rotas(estoque, usuarios, env) {
   const pedidos = criarPedidos(env.DB);
   const notas = criarNotas(env.DB);
+  const alertas = criarAlertas(env.DB);
   const tokenHoras = Number(env.TOKEN_HORAS || 12);
   const lista = [];
   const r = (metodo, caminho, opcoes, fn) => {
@@ -68,6 +70,9 @@ function rotas(estoque, usuarios, env) {
   r('POST', '/api/pedidos/concluir', { perfis: TODOS }, ({ body, usuario }) => pedidos.concluir(body.id, body.bipes, usuario.nome));
   r('POST', '/api/pedidos/remover-pendentes', { perfis: ADMIN }, () => pedidos.removerPendentes());
   // Entrada de mercadoria pelo XML da NF-e (administrador).
+  // Produtos zerados: lista de anúncios para pausar e, quando o estoque volta, para reativar.
+  r('GET', '/api/zerados', { perfis: TODOS }, () => alertas.listar());
+  r('POST', '/api/zerados/:ean/:acao', { perfis: TODOS }, ({ params, usuario }) => alertas.marcar(params.ean, params.acao, usuario.nome));
   r('GET', '/api/notas', { perfis: ADMIN }, () => notas.listar());
   r('GET', '/api/notas/vinculos/:cnpj', { perfis: ADMIN }, ({ params }) => notas.vinculos(params.cnpj));
   r('GET', '/api/notas/situacao/:chave', { perfis: ADMIN }, ({ params }) => notas.situacao(params.chave));

@@ -755,3 +755,35 @@ button.b.perigo{color:var(--err);border-color:var(--err)}
   .nota-abrir{flex-direction:column;align-items:stretch}
   #notaTab input[data-prod]{min-width:170px}
 }
+
+/* ---------- Zerados ---------- */
+.selo{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--err);color:#fff;
+  font:700 11.5px/20px var(--t);text-align:center;font-variant-numeric:tabular-nums}
+#bMais{position:relative}
+#bMais .selo{position:absolute;top:4px;left:calc(50% + 6px);margin:0;min-width:17px;height:17px;line-height:17px;font-size:10.5px;padding:0 4px}
+.mais-item .selo{margin-left:auto}
+.zer-bloco{padding:16px 18px}
+.zer-cab{display:flex;align-items:center;gap:10px}
+.zer-cab h3{margin:0;font-size:17px}
+.zer-n{min-width:26px;padding:2px 8px;border-radius:9px;background:var(--sur2);font-weight:700;font-size:13px;text-align:center}
+.zer-bloco.pausar .zer-n{background:color-mix(in srgb,var(--err) 16%,transparent);color:var(--err)}
+.zer-bloco.reativar .zer-n{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.zer-bloco.kits .zer-n{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.zer-bloco>.note{margin:6px 0 10px}
+.zer-item{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+.zer-txt{display:grid;gap:3px;min-width:0}
+.zer-txt b{font-size:15px}
+.zer-txt .sub{color:var(--mut);font-size:13px}
+.zer-skus{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12.5px;color:var(--mut)}
+.zer-skus code{font:600 12.5px/1 ui-monospace,Consolas,monospace;padding:4px 7px;border-radius:6px;background:var(--sur2);color:var(--tx)}
+.zer-skus .b{padding:4px 10px;font-size:12px;min-height:0}
+.zer-kits{font-size:12.5px;color:var(--mut)}
+.zer-chip{display:inline-block;margin:2px 4px 0 0;padding:2px 8px;border-radius:7px;background:color-mix(in srgb,var(--warn) 13%,transparent);color:var(--tx)}
+.zer-acao{flex:none}
+.zer-vazio{margin:4px 0 0;padding:12px;border-radius:12px;border:1.5px dashed var(--line2);color:var(--mut);font-size:13.5px;text-align:center}
+#zerVerPausados{margin-bottom:14px}
+#zerArea>.nota-aviso{margin:0 0 12px}
+@media (max-width:760px){
+  .zer-item{flex-direction:column;align-items:stretch}
+  .zer-acao .b{width:100%}
+}

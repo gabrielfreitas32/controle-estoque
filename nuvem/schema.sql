@@ -131,3 +131,12 @@ CREATE TABLE IF NOT EXISTS nota_vinculos (
   ean       TEXT NOT NULL,
   criado_em INTEGER NOT NULL
 );
+
+-- Produtos que zeraram: lembrete para pausar os anúncios e, quando voltar a ter estoque, para reativar.
+CREATE TABLE IF NOT EXISTS alertas_zerados (
+  ean         TEXT PRIMARY KEY,
+  zerou_em    INTEGER NOT NULL,
+  pausado_em  INTEGER,                        -- alguém marcou "já pausei os anúncios"
+  pausado_por TEXT NOT NULL DEFAULT '',
+  voltou_em   INTEGER                         -- voltou a ter estoque depois de pausado: falta reativar
+);

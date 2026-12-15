@@ -81,7 +81,7 @@ function notaDesenhar(lancada) {
     `<div class="card nota-cab"><div><span class="cp-loja">${esc(nfDoc(cab.cnpj))}</span><b>${esc(cab.fornecedor)}</b>` +
     `<span class="note">NF ${esc(cab.numero)}${cab.serie ? ' série ' + esc(cab.serie) : ''} · emitida em ${esc(cab.emitida_em.split('-').reverse().join('/'))} · ${linhas.length} produto(s) · total da nota ${reais(Math.round(cab.valor * 100))}</span></div>` +
     (lancada ? `<p class="nota-aviso">Esta nota já teve entrada em ${new Date(lancada.criado_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}, por ${esc(lancada.usuario)}. Ela não entra duas vezes.</p>` : '') + '</div>' +
-    (semProduto ? `<p class="so-alerta nota-falta">${semProduto} produto(s) da nota não foram encontrados no estoque. Escolha o produto certo na coluna "No estoque" ou deixe desmarcado para não dar entrada.</p>` : '') +
+    (semProduto ? `<p class="nota-aviso nota-falta">${semProduto} produto(s) da nota não foram encontrados no estoque. Escolha o produto certo na coluna "No estoque" ou deixe desmarcado para não dar entrada.</p>` : '') +
     `<div class="tw log"><table id="notaTab"><tr><th class="ck"></th><th>Na nota</th><th>No estoque</th><th class="num">Unidades</th><th class="num">Custo un.</th></tr>` +
     linhas.map((l, i) => {
       const p = l.ean && S.products[l.ean];

@@ -128,6 +128,7 @@ $('#fb').addEventListener('click', async (e) => {
 function mostrarAceito(r, modo, quantidade) {
   const f = $('#fb');
   const verbo = modo === 'saida' ? 'Saída' : 'Entrada';
+  if ((r.produtos || []).some((p) => p.alerta === 'zerado')) zerAtualizarSelo();
   if (r.alvo === 'kit') {
     const nomeKit = (/kit (.*) ×\d+/.exec(r.mensagem) || [])[1] || 'Kit';
     f.className = 'resultado ok kit';
@@ -137,7 +138,7 @@ function mostrarAceito(r, modo, quantidade) {
   }
   const p = (r.produtos || [])[0];
   if (!p) { f.className = 'resultado ok'; f.innerHTML = `<div class="r-txt"><p class="r-nome">${esc(r.mensagem)}</p></div>`; return; }
-  const alerta = p.alerta === 'zerado' ? 'Acabou o estoque deste produto.'
+  const alerta = p.alerta === 'zerado' ? 'Acabou o estoque. Pause os anúncios (tela Zerados).'
     : p.alerta === 'baixo' ? `Abaixo do mínimo de ${p.estoque_minimo}.` : '';
   f.className = 'resultado ok';
   f.innerHTML = `<div class="r-txt"><p class="r-tipo">${verbo} de ${quantidade} un.</p><p class="r-nome">${esc(p.nome)}</p>${alerta ? `<p class="r-alerta">${alerta}</p>` : ''}${botaoDesfazer(r)}</div>` +

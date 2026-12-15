@@ -1,6 +1,6 @@
 // Login, navegação entre abas e inicialização. Deve ser o último script carregado.
-const ABAS = ['bipar', 'conf', 'estoque', 'ranking', 'repo', 'rel', 'nota', 'cadastro', 'hist', 'inv', 'usuarios'];
-const TITULOS = { bipar: 'Bipar', estoque: 'Estoque', ranking: 'Ranking de vendas', repo: 'Reposição', rel: 'Relatório', nota: 'Entrada por nota', conf: 'Conferir pedidos', cadastro: 'Cadastro', hist: 'Histórico', inv: 'Inventário', usuarios: 'Usuários' };
+const ABAS = ['bipar', 'conf', 'estoque', 'ranking', 'zer', 'repo', 'rel', 'nota', 'cadastro', 'hist', 'inv', 'usuarios'];
+const TITULOS = { bipar: 'Bipar', estoque: 'Estoque', ranking: 'Ranking de vendas', repo: 'Reposição', rel: 'Relatório', nota: 'Entrada por nota', zer: 'Produtos zerados', conf: 'Conferir pedidos', cadastro: 'Cadastro', hist: 'Histórico', inv: 'Inventário', usuarios: 'Usuários' };
 
 async function go(t) {
   if (!ehAdmin() && ['repo', 'rel', 'nota', 'cadastro', 'inv', 'usuarios'].includes(t)) t = 'bipar';
@@ -11,10 +11,10 @@ async function go(t) {
     if (b.dataset.t === t) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
   // No celular, Cadastro/Inventário/Usuários ficam no "Mais": ele aparece marcado quando uma delas está aberta.
-  $('#bMais').classList.toggle('on', ['conf', 'repo', 'rel', 'nota', 'cadastro', 'inv', 'usuarios'].includes(t));
+  $('#bMais').classList.toggle('on', ['conf', 'zer', 'repo', 'rel', 'nota', 'cadastro', 'inv', 'usuarios'].includes(t));
   $('#tituloTela').textContent = TITULOS[t];
   document.title = TITULOS[t] + ' · Controle de Estoque';
-  try { if (t !== 'bipar' && t !== 'hist' && t !== 'ranking' && t !== 'repo' && t !== 'rel') await carregar(); } catch (e) { /* api() já trata sessão expirada */ }
+  try { if (t !== 'bipar' && t !== 'hist' && t !== 'ranking' && t !== 'repo' && t !== 'rel' && t !== 'zer') await carregar(); } catch (e) { /* api() já trata sessão expirada */ }
   if (tab !== t) return; // o usuário trocou de aba enquanto carregava
   if (t === 'bipar') { recent(); $('#scan').focus(); marcarLeitor(); }
   if (t === 'estoque') stock();
@@ -25,6 +25,7 @@ async function go(t) {
   if (t === 'conf') conferir();
   if (t === 'rel') relatorio();
   if (t === 'nota') notas();
+  if (t === 'zer') zerados(); else zerAtualizarSelo();
   if (t === 'inv') { ctab(); $('#cscan').focus(); }
   if (t === 'usuarios') usuariosTela();
 }
