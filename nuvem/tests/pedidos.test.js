@@ -150,3 +150,19 @@ test('padrão de SKU de kit: itens com hífen e quantidade na frente (PCHH-BSCHH
   const r = await ped.concluir('K3', { 8001: 1, 8003: 2, 7894: 1, 7895: 2 }, 'bia');
   assert.equal(r.baixas.length, 4);
 });
+
+test('remover pedidos pendentes: não mexe no estoque, no histórico, nos conferidos nem nos vínculos', async () => {
+  const { e, ped, pedidos } = await cenario();
+  await ped.importar(pedidos, 'ana');
+  await ped.vincular({ sku: 'APOTECARIO5', tipo: 'ignorar' }, 'ana');
+  await ped.concluir('P2', { 7891: 1, 7894: 1, 7895: 2 }, 'bia');
+  const saldos = JSON.stringify((await e.listarProdutos()).map((p) => [p.ean, p.saldo]));
+  const movs = (await e.listarMovimentacoes({ limite: 500 })).length;
+  const r = await ped.removerPendentes();
+  assert.equal(r.removidos, 3);
+  assert.equal(JSON.stringify((await e.listarProdutos()).map((p) => [p.ean, p.saldo])), saldos, 'saldos iguais');
+  assert.equal((await e.listarMovimentacoes({ limite: 500 })).length, movs, 'histórico igual');
+  assert.deepEqual((await ped.listar()).map((p) => p.id), ['P2'], 'o conferido continua');
+  assert.equal((await ped.listarVinculos()).length, 1, 'vínculo continua');
+  await assert.rejects(ped.abrir('BR111'), (x) => x.codigo === 'PEDIDO_NAO_ENCONTRADO');
+});

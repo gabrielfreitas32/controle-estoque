@@ -731,3 +731,4 @@ input[type=search]::-webkit-search-cancel-button{cursor:pointer}
   .rel-tab tr{break-inside:avoid}
   .rel-bloco h3{break-after:avoid}
 }
+button.b.perigo{color:var(--err);border-color:var(--err)}

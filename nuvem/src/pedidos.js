@@ -242,6 +242,17 @@ export function criarPedidos(db) {
       return [...grupos.values()].map((g) => ({ ...g, pedidos: g.pedidos.size })).sort((a, b) => b.pedidos - a.pedidos || a.sku.localeCompare(b.sku));
     },
 
+    // Tira da lista os pedidos ainda não conferidos (ex.: já enviados e baixados pela tela Bipar).
+    // Só apaga os pedidos importados: NÃO mexe no estoque, nas movimentações nem nos vínculos.
+    async removerPendentes() {
+      const n = (await um("SELECT COUNT(*) AS n FROM pedidos WHERE status = 'pendente'")).n;
+      await db.batch([
+        st("DELETE FROM pedido_itens WHERE pedido_id IN (SELECT id FROM pedidos WHERE status = 'pendente')"),
+        st("DELETE FROM pedidos WHERE status = 'pendente'"),
+      ]);
+      return { removidos: n };
+    },
+
     // Números da conferência num período (para o relatório).
     async resumo(inicio, fim, agora = Date.now()) {
       const c = await um("SELECT COUNT(*) AS n FROM pedidos WHERE status = 'conferido' AND conferido_em >= ? AND conferido_em < ?", inicio, fim);

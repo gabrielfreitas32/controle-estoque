@@ -23,6 +23,8 @@ async function confAtualizarLista() {
 
 function confKpis() {
   const pend = confLista.filter((p) => p.status === 'pendente');
+  const bt = $('#confLimpar');
+  if (bt) { bt.hidden = !ehAdmin() || !pend.length; if (!bt.dataset.confirmar) bt.textContent = `Remover ${pend.length} pedido(s) a conferir`; }
   const conf = confLista.filter((p) => p.status === 'conferido');
   const sv = pend.filter((p) => p.sem_vinculo > 0).length;
   $('#confKpis').innerHTML =
@@ -330,3 +332,29 @@ $('#confScan').addEventListener('blur', () => setTimeout(() => {
 }, 0));
 window.addEventListener('focus', confMarcarLeitor);
 window.addEventListener('blur', confMarcarLeitor);
+
+// Remover da lista os pedidos a conferir (ex.: já enviados e baixados pela tela Bipar). Não mexe no estoque.
+// Dois cliques: o primeiro pede confirmação por 6 segundos.
+$('#confLimpar').onclick = async () => {
+  const bt = $('#confLimpar');
+  const n = confLista.filter((p) => p.status === 'pendente').length;
+  if (!bt.dataset.confirmar) {
+    bt.dataset.confirmar = '1';
+    bt.classList.add('perigo');
+    bt.textContent = `Confirmar: remover ${n} pedido(s) da lista (o estoque não muda)`;
+    setTimeout(() => { delete bt.dataset.confirmar; bt.classList.remove('perigo'); confKpis(); }, 6000);
+    return;
+  }
+  delete bt.dataset.confirmar;
+  bt.classList.remove('perigo');
+  bt.disabled = true;
+  try {
+    const r = await api('POST', '/pedidos/remover-pendentes', {});
+    confAtual = null;
+    confDesenharPedido();
+    fb($('#confImpFb'), `${r.removidos} pedido(s) removidos da lista. O estoque e o histórico não mudaram.`, 1, true);
+    await confAtualizarLista();
+    if (ehAdmin()) confVinculos();
+  } catch (err) { fb($('#confImpFb'), esc(err.message), 0, true); }
+  finally { bt.disabled = false; }
+};
