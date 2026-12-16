@@ -213,6 +213,7 @@
     fb(fbEl, 'Calculando…', 1, true);
     try {
       if (!window.precosCalc) throw new Error('A tela Preços não carregou. Atualize a página.');
+      await window.precosCalc.carregar();
       const { pedidos, cancelados } = lerPedidos(await lerPlanilhaXlsx(await f.arrayBuffer()));
       if (!pedidos.length) throw new Error('Nenhum pedido com produto nessa planilha.');
       const linhas = pedidos.flatMap((p) => p.linhas.map((l) => ({ sku: l.sku, variacao: l.variacao, quantidade: l.quantidade })));

@@ -9,4 +9,5 @@ export const ESQUEMA_PEDIDOS = [
   `CREATE TABLE IF NOT EXISTS nota_vinculos ( chave TEXT PRIMARY KEY, ean TEXT NOT NULL, criado_em INTEGER NOT NULL )`,
   `CREATE TABLE IF NOT EXISTS alertas_zerados ( ean TEXT PRIMARY KEY, zerou_em INTEGER NOT NULL, pausado_em INTEGER, pausado_por TEXT NOT NULL DEFAULT '', voltou_em INTEGER )`,
   `CREATE TABLE IF NOT EXISTS nota_fornecedores ( cnpj TEXT PRIMARY KEY, fornecedor TEXT NOT NULL, atualizado_em INTEGER NOT NULL )`,
+  `CREATE TABLE IF NOT EXISTS configuracoes ( chave TEXT PRIMARY KEY, valor TEXT NOT NULL, usuario TEXT NOT NULL DEFAULT '', atualizado_em INTEGER NOT NULL )`,
 ];

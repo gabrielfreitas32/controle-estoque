@@ -151,3 +151,11 @@ CREATE TABLE IF NOT EXISTS nota_fornecedores (
   fornecedor    TEXT NOT NULL,
   atualizado_em INTEGER NOT NULL
 );
+
+-- Configurações compartilhadas por todos os aparelhos (ex.: tabela de taxas dos marketplaces da tela Preços).
+CREATE TABLE IF NOT EXISTS configuracoes (
+  chave         TEXT PRIMARY KEY,
+  valor         TEXT NOT NULL,              -- JSON
+  usuario       TEXT NOT NULL DEFAULT '',
+  atualizado_em INTEGER NOT NULL
+);

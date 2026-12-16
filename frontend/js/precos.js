@@ -4,6 +4,7 @@
   // ---- Taxas (conferidas em 15/12/2026). Quando um marketplace mudar a tabela, altere aqui. ----
   // Valores em centavos; "ate" é o último preço da faixa.
   const SEM_LIMITE = 99999999;
+  // Padrão de fábrica. A tabela em uso vem do servidor (editável na tela, vale para todos os aparelhos).
   const SHOPEE = [{ ate: 7999, pct: 20, fixo: 450 }, { ate: 9999, pct: 14, fixo: 1600 }, { ate: 19999, pct: 14, fixo: 2000 }, { ate: SEM_LIMITE, pct: 14, fixo: 2600 }];
   const TIKTOK = [{ ate: 4999, pct: 10, fixo: 400 }, { ate: SEM_LIMITE, pct: 6, fixo: 600 }];
   const TIKTOK_FRETE = { pct: 6, teto: 5000 };
@@ -16,22 +17,25 @@
     ['1,5 a 2 kg', [625, 745, 875, 1505, 1765, 1985, 2225, 2555]],
     ['2 a 3 kg', [635, 865, 915, 1645, 1915, 2165, 2435, 2705]],
   ];
+  const TAB_PADRAO = { shopee: SHOPEE, tiktok: TIKTOK, tiktokFrete: TIKTOK_FRETE, mlAte: ML_ATE, mlEnvio: ML_ENVIO, conferidas_em: '2026-12-15' };
+  let T = JSON.parse(JSON.stringify(TAB_PADRAO));
   const PADRAO = { imposto: 6, insumos: 1, lucro: 20, mlTipo: 'classico', mlClassico: 14, mlPremium: 19, ttFrete: true, ttAfiliado: 5, peso: 2, pesos: {} };
   const CHAVE = 'estoque_precos';
 
   // ---- Cálculo ----
   const parte = (p, pct) => Math.round((p * pct) / 100);
   function faixas(canal, a, peso) {
-    if (canal === 'shopee') return SHOPEE;
-    if (canal === 'tiktok') return TIKTOK;
+    if (canal === 'shopee') return T.shopee;
+    if (canal === 'tiktok') return T.tiktok;
     const pct = a.mlTipo === 'premium' ? a.mlPremium : a.mlClassico;
-    return ML_ATE.map((ate, i) => ({ ate, pct, fixo: ML_ENVIO[peso][1][i] }));
+    const linha = T.mlEnvio[Math.min(peso, T.mlEnvio.length - 1)][1];
+    return T.mlAte.map((ate, i) => ({ ate, pct, fixo: linha[i] }));
   }
   function taxas(canal, p, a, peso) {
     const f = faixas(canal, a, peso).find((x) => p <= x.ate);
     // Itens muito baratos: a parte fixa é no máximo metade do preço (Shopee e Mercado Livre).
     const fixo = canal === 'tiktok' ? f.fixo : Math.min(f.fixo, Math.round(p / 2));
-    const frete = canal === 'tiktok' && a.ttFrete ? Math.min(parte(p, TIKTOK_FRETE.pct), TIKTOK_FRETE.teto) : 0;
+    const frete = canal === 'tiktok' && a.ttFrete ? Math.min(parte(p, T.tiktokFrete.pct), T.tiktokFrete.teto) : 0;
     return parte(p, f.pct) + fixo + frete + afiliado(canal, p, a);
   }
   // Comissão do afiliado no TikTok Shop (sobre o preço do produto). 0 = venda sem afiliado.
@@ -46,7 +50,7 @@
     const evitar = [];
     let ini = 1;
     for (const f of faixas(canal, a, peso)) {
-      const pct = f.pct + a.imposto + (canal === 'tiktok' ? (a.ttFrete ? TIKTOK_FRETE.pct : 0) + (a.ttAfiliado || 0) : 0);
+      const pct = f.pct + a.imposto + (canal === 'tiktok' ? (a.ttFrete ? T.tiktokFrete.pct : 0) + (a.ttAfiliado || 0) : 0);
       if (pct >= 95) return null;
       let p = Math.max(ini, Math.floor((custo + Math.round(a.insumos * 100) + alvo) / (1 - pct / 100)));
       // Começa perto da resposta (sem a parte fixa) e sobe até servir.
@@ -64,10 +68,39 @@
   // ---- Tela ----
   let a = { ...PADRAO };
   try { a = { ...PADRAO, ...JSON.parse(localStorage.getItem(CHAVE) || '{}') }; } catch (e) { /* usa o padrão */ }
-  const salvar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(a)); } catch (e) { /* sem armazenamento */ } };
+  let meta = null;        // quem salvou e quando
+  let doServidor = false; // já leu a tabela do servidor
+  let espera = null;
+  const pacote = () => ({ ...T, ajustes: a });
+  async function enviar() {
+    try { const r = await api('PUT', '/taxas', pacote()); meta = r; mostrarMeta(); } catch (e) { fb($('#prTaxFb'), 'Não salvou no sistema: ' + esc(e.message), 0, true); }
+  }
+  // Ajustes valem para todos os aparelhos: guarda no servidor (e uma cópia neste navegador, para abrir rápido).
+  const salvar = () => {
+    try { localStorage.setItem(CHAVE, JSON.stringify(a)); } catch (e) { /* sem armazenamento */ }
+    if (!doServidor) return;
+    clearTimeout(espera);
+    espera = setTimeout(enviar, 700);
+  };
+  // Lê a tabela do servidor. Na primeira vez (nada salvo ainda), sobe a deste navegador.
+  async function carregarTaxas() {
+    try {
+      const r = await api('GET', '/taxas');
+      if (r.taxas) {
+        T = { shopee: r.taxas.shopee, tiktok: r.taxas.tiktok, tiktokFrete: r.taxas.tiktokFrete, mlAte: r.taxas.mlAte, mlEnvio: r.taxas.mlEnvio, conferidas_em: r.taxas.conferidas_em };
+        a = { ...PADRAO, ...r.taxas.ajustes };
+        meta = r;
+        doServidor = true;
+      } else {
+        doServidor = true;
+        await enviar();
+      }
+    } catch (e) { /* sem conexão: usa a cópia deste navegador */ }
+    if (document.querySelector('#prImposto')) { $('#prPeso').innerHTML = pesos(a.peso); preencher(); mostrarMeta(); }
+  }
   // A tela Lucro usa as mesmas taxas e os mesmos ajustes (imposto, insumos, Mercado Livre, frete do TikTok).
-  window.precosCalc = { taxas, afiliado, config: () => a, PESOS: ML_ENVIO.map(([n]) => n) };
-  const pesos = (sel) => ML_ENVIO.map(([n], i) => `<option value="${i}"${i === sel ? ' selected' : ''}>${n}</option>`).join('');
+  window.precosCalc = { taxas, afiliado, config: () => a, carregar: () => carregarTaxas() };
+  const pesos = (sel) => T.mlEnvio.map(([n], i) => `<option value="${i}"${i === sel ? ' selected' : ''}>${n}</option>`).join('');
   const num = (id, rot) => `<div><label for="${id}">${rot}</label><input id="${id}" inputmode="decimal" autocomplete="off"></div>`;
 
   document.head.insertAdjacentHTML('beforeend', `<style>
@@ -76,7 +109,9 @@
 #prTab .evita{color:var(--warn)}#prTab select{width:auto;padding:5px 8px;font-size:13px}
 #t-precos .so-alerta{margin-top:14px}.pr-sim .note{margin:4px 0 10px}.pr-sim .row{margin-bottom:10px}.pr-sim-prod{flex:2}
 #prSimTab td:first-child{color:var(--mut)}#prSimTab .pr-total td{border-top:1px solid var(--line2);font-size:15px}#prSimTab .pr-total td:first-child{color:var(--tx)}
-.pr-frete{display:flex;align-items:flex-end}.pr-frete .so-alerta{margin:0 0 12px}.pr-neg{color:var(--err)}.pr-pos{color:var(--ok)}#prQ{margin-bottom:12px}#t-precos .card .row+.note{margin:14px 0 0}</style>`);
+.pr-taxgrid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:10px 0 14px}.pr-taxtab{margin:8px 0}.pr-taxtab td,.pr-taxtab th{padding:6px 8px}
+#prTaxEd{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}#prTaxEditar{margin-top:10px}.pr-taxfim{align-items:end;margin-top:12px}
+@media (max-width:760px){.pr-taxgrid{grid-template-columns:1fr}}.pr-frete{display:flex;align-items:flex-end}.pr-frete .so-alerta{margin:0 0 12px}.pr-neg{color:var(--err)}.pr-pos{color:var(--ok)}#prQ{margin-bottom:12px}#t-precos .card .row+.note{margin:14px 0 0}</style>`);
 
   const tela = document.createElement('section');
   tela.id = 't-precos';
@@ -85,7 +120,8 @@
 <div class="row"><div><label for="prTipo">Anúncio no Mercado Livre</label><select id="prTipo"><option value="classico">Clássico</option><option value="premium">Premium</option></select></div>
 ${num('prMl', 'Comissão do Mercado Livre (%)')}<div><label for="prPeso">Peso padrão com embalagem</label><select id="prPeso">${pesos(a.peso)}</select></div></div>
 <div class="row">${num('prAfiliado', 'Comissão de afiliado no TikTok (%)')}<div class="pr-frete"><label class="so-alerta"><input type="checkbox" id="prFrete"> Participo do programa de frete do TikTok Shop (mais 6%)</label></div></div>
-<p class="note">Já inclui comissão, taxa fixa, no Mercado Livre o envio por Coleta, Agência ou Full com reputação verde e, no TikTok, a comissão do afiliado (coloque 0 para calcular venda sem afiliado). Não inclui cupom, anúncio pago nem taxa de campanha. Taxas conferidas em 15/12/2026.</p></div>
+<p class="note">Já inclui comissão, taxa fixa, no Mercado Livre o envio por Coleta, Agência ou Full com reputação verde e, no TikTok, a comissão do afiliado (coloque 0 para calcular venda sem afiliado). Não inclui cupom, anúncio pago nem taxa de campanha. <span id="prTaxMeta"></span></p>
+<button class="b g mini" type="button" id="prTaxEditar">Ver e editar a tabela de taxas</button><div id="prTaxEd" hidden></div><div id="prTaxFb" class="fb" hidden></div></div>
 <div class="card pr-sim"><b>Simulador: vou vender por quanto?</b><p class="note">Escolha o produto (ou digite o custo) e o preço de venda: aparece na hora quanto sobra em cada plataforma.</p>
 <div class="row"><div class="pr-sim-prod"><label for="prSimProd">Produto</label><input id="prSimProd" list="prSimLista" autocomplete="off" placeholder="Nome, SKU ou EAN"><datalist id="prSimLista"></datalist></div>
 ${num('prSimCusto', 'Custo (R$)')}${num('prSimPreco', 'Preço de venda (R$)')}</div>
@@ -108,6 +144,61 @@ ${num('prSimCusto', 'Custo (R$)')}${num('prSimPreco', 'Preço de venda (R$)')}</
   });
 
   const br = (v) => String(v).replace('.', ',');
+  const rs = (c) => (c / 100).toFixed(2).replace('.', ',');
+  const dataBr = (iso) => (iso || '').split('-').reverse().join('/');
+  function mostrarMeta() {
+    const el = $('#prTaxMeta');
+    if (!el) return;
+    el.textContent = ` Taxas conferidas em ${dataBr(T.conferidas_em)}` + (meta && meta.usuario ? `; tabela salva por ${meta.usuario} em ${new Date(meta.atualizado_em).toLocaleDateString('pt-BR')}.` : '.');
+  }
+
+  // ---- Editor da tabela de taxas ----
+  const inp = (attrs, val, w = 90) => `<input ${attrs} value="${esc(val)}" inputmode="decimal" autocomplete="off" style="width:${w}px;margin:0">`;
+  const tabFaixas = (id, lista) => `<table class="pr-taxtab" data-faixas="${id}"><tr><th>Preço até (R$)</th><th class="num">Comissão (%)</th><th class="num">Taxa fixa (R$)</th></tr>` +
+    lista.map((f, i) => `<tr><td>${i === lista.length - 1 ? 'acima disso' : inp('data-c="ate"', rs(f.ate))}</td><td class="num">${inp('data-c="pct"', br(f.pct), 70)}</td><td class="num">${inp('data-c="fixo"', rs(f.fixo))}</td></tr>`).join('') +
+    '</table>';
+  function abrirEditor() {
+    const ed = $('#prTaxEd');
+    ed.innerHTML = `<p class="note">Quando uma plataforma mudar as taxas, altere aqui e salve: vale na hora para todos os aparelhos, nos preços mínimos, no simulador e na tela Lucro. Valores em reais; a última faixa vale para qualquer preço acima da anterior.</p>
+<div class="pr-taxgrid"><div><b>Shopee</b>${tabFaixas('shopee', T.shopee)}</div>
+<div><b>TikTok Shop</b>${tabFaixas('tiktok', T.tiktok)}<p class="note">Programa de frete: ${inp('id="prTtPct"', br(T.tiktokFrete.pct), 60)} % com teto de R$ ${inp('id="prTtTeto"', rs(T.tiktokFrete.teto), 80)}</p></div></div>
+<b>Mercado Livre: custo de envio por peso (R$)</b><p class="note">A comissão do anúncio Clássico ou Premium fica nos campos de cima.</p>
+<div class="tw"><table class="pr-taxtab" id="prMlTab"><tr><th>Peso</th>${T.mlAte.map((ate, i) => `<th class="num">${i === T.mlAte.length - 1 ? 'acima' : 'até ' + inp('data-ml-ate', rs(ate), 70)}</th>`).join('')}</tr>` +
+      T.mlEnvio.map(([nome, vals], r) => `<tr data-r="${r}"><td>${esc(nome)}</td>${vals.map((v) => `<td class="num">${inp('data-ml', rs(v), 70)}</td>`).join('')}</tr>`).join('') + `</table></div>
+<div class="row pr-taxfim"><div><label for="prTaxData">Conferidas em</label><input type="date" id="prTaxData" value="${esc(T.conferidas_em)}"></div>
+<div class="cp-acoes"><button class="b" type="button" id="prTaxSalvar">Salvar taxas</button><button class="b g" type="button" id="prTaxCancelar">Cancelar</button><button class="b g mini" type="button" id="prTaxPadrao">Voltar às taxas de 15/12/2026</button></div></div>`;
+    ed.hidden = false;
+    $('#prTaxEditar').hidden = true;
+  }
+  const centavos = (v) => { const n = Number(String(v).trim().replace(/\./g, '').replace(',', '.')); return Number.isFinite(n) ? Math.round(n * 100) : NaN; };
+  const numero = (v) => Number(String(v).trim().replace(',', '.'));
+  function lerEditor() {
+    const faixasDe = (id) => [...document.querySelectorAll(`[data-faixas="${id}"] tr`)].slice(1).map((tr, i, todas) => ({
+      ate: i === todas.length - 1 ? 99999999 : centavos(tr.querySelector('[data-c="ate"]').value),
+      pct: numero(tr.querySelector('[data-c="pct"]').value),
+      fixo: centavos(tr.querySelector('[data-c="fixo"]').value),
+    }));
+    const mlAte = [...document.querySelectorAll('[data-ml-ate]')].map((x) => centavos(x.value)).concat(99999999);
+    const mlEnvio = T.mlEnvio.map(([nome], r) => [nome, [...document.querySelectorAll(`#prMlTab tr[data-r="${r}"] [data-ml]`)].map((x) => centavos(x.value))]);
+    return { shopee: faixasDe('shopee'), tiktok: faixasDe('tiktok'), tiktokFrete: { pct: numero($('#prTtPct').value), teto: centavos($('#prTtTeto').value) }, mlAte, mlEnvio, conferidas_em: $('#prTaxData').value };
+  }
+  $('#prTaxEditar').onclick = abrirEditor;
+  $('#prTaxEd').addEventListener('click', async (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.id === 'prTaxCancelar') { $('#prTaxEd').hidden = true; $('#prTaxEditar').hidden = false; return; }
+    if (b.id === 'prTaxPadrao') { T = { ...JSON.parse(JSON.stringify(TAB_PADRAO)), conferidas_em: T.conferidas_em }; abrirEditor(); return; }
+    if (b.id !== 'prTaxSalvar') return;
+    b.disabled = true;
+    try {
+      const r = await api('PUT', '/taxas', { ...lerEditor(), ajustes: a });
+      T = { shopee: r.taxas.shopee, tiktok: r.taxas.tiktok, tiktokFrete: r.taxas.tiktokFrete, mlAte: r.taxas.mlAte, mlEnvio: r.taxas.mlEnvio, conferidas_em: r.taxas.conferidas_em };
+      meta = r;
+      $('#prTaxEd').hidden = true; $('#prTaxEditar').hidden = false;
+      mostrarMeta(); precos(); simular();
+      fb($('#prTaxFb'), 'Taxas salvas. Já valem em todos os aparelhos.', 1);
+    } catch (err) { b.disabled = false; fb($('#prTaxFb'), esc(err.message), 0, true); }
+  });
   function preencher() {
     $('#prImposto').value = br(a.imposto); $('#prInsumos').value = br(a.insumos); $('#prLucro').value = br(a.lucro);
     $('#prTipo').value = a.mlTipo; $('#prMl').value = br(a.mlTipo === 'premium' ? a.mlPremium : a.mlClassico);
@@ -208,6 +299,6 @@ ${num('prSimCusto', 'Custo (R$)')}${num('prSimPreco', 'Preço de venda (R$)')}</
   go = async function (t) { // eslint-disable-line no-global-assign
     if (t === 'precos' && !ehAdmin()) t = 'bipar';
     await irPara(t);
-    if (t === 'precos' && tab === 'precos') { $('#bMais').classList.add('on'); precos(); listaSim(); simular(); }
+    if (t === 'precos' && tab === 'precos') { $('#bMais').classList.add('on'); await carregarTaxas(); precos(); listaSim(); simular(); }
   };
 })();

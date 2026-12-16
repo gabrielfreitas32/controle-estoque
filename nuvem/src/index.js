@@ -6,6 +6,7 @@ import { criarUsuarios } from './usuarios.js';
 import { criarPedidos } from './pedidos.js';
 import { criarNotas } from './notas.js';
 import { criarAlertas } from './alertas.js';
+import { criarTaxas } from './taxas.js';
 import { criarToken, verificarToken } from './auth.js';
 
 const ADMIN = ['admin'];
@@ -22,6 +23,7 @@ function rotas(estoque, usuarios, env) {
   const pedidos = criarPedidos(env.DB);
   const notas = criarNotas(env.DB);
   const alertas = criarAlertas(env.DB);
+  const taxas = criarTaxas(env.DB);
   // Reposição descontando o que já está a caminho (nota chegou, mercadoria ainda não): não sugere comprar de novo.
   const reposicao = async (params, comCusto = false) => {
     const rep = await estoque.reposicao(params, comCusto);
@@ -91,6 +93,9 @@ function rotas(estoque, usuarios, env) {
   r('POST', '/api/zerados/:ean/:acao', { perfis: TODOS }, ({ params, usuario }) => alertas.marcar(params.ean, params.acao, usuario.nome));
   // Lucro por pedido: custo das linhas do export do UpSeller (o navegador faz o resto da conta).
   r('POST', '/api/lucro/custos', { perfis: ADMIN }, ({ body }) => pedidos.custoDasLinhas(body.linhas));
+  // Tabela de taxas dos marketplaces (tela Preços e Lucro), a mesma em todos os aparelhos.
+  r('GET', '/api/taxas', { perfis: ADMIN }, () => taxas.ler());
+  r('PUT', '/api/taxas', { perfis: ADMIN }, ({ body, usuario }) => taxas.salvar(body, usuario.nome));
   r('GET', '/api/notas', { perfis: ADMIN }, () => notas.listar());
   r('POST', '/api/notas/:chave/receber', { perfis: ADMIN }, ({ params, body, usuario }) => notas.receber(params.chave, body.itens, usuario.nome));
   r('POST', '/api/notas/:chave/descartar', { perfis: ADMIN }, ({ params }) => notas.descartar(params.chave));
