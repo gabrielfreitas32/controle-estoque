@@ -23,6 +23,13 @@
   const CHAVE = 'estoque_precos';
 
   // ---- Cálculo ----
+  // Valor digitado → número. Vírgula e ponto valem igual (45,90 = 45.90); se tiver os dois, o último é o dos centavos (1.250,90 = 1,250.90).
+  const numBr = (v) => {
+    let t = String(v ?? '').trim().replace(/\s|R\$/g, '').replace(/,/g, '.');
+    const i = t.lastIndexOf('.');
+    if (i >= 0) t = t.slice(0, i).replace(/\./g, '') + t.slice(i);
+    return t === '' ? NaN : Number(t);
+  };
   const parte = (p, pct) => Math.round((p * pct) / 100);
   function faixas(canal, a, peso) {
     if (canal === 'shopee') return T.shopee;
@@ -179,8 +186,8 @@ ${num('prMl', 'Comissão do Mercado Livre (%)')}<div><label for="prPeso">Peso pa
     ed.hidden = false;
     $('#prTaxEditar').hidden = true;
   }
-  const centavos = (v) => { const n = Number(String(v).trim().replace(/\./g, '').replace(',', '.')); return Number.isFinite(n) ? Math.round(n * 100) : NaN; };
-  const numero = (v) => Number(String(v).trim().replace(',', '.'));
+  const centavos = (v) => { const n = numBr(v); return Number.isFinite(n) ? Math.round(n * 100) : NaN; };
+  const numero = (v) => numBr(v);
   function lerEditor() {
     const faixasDe = (id) => [...document.querySelectorAll(`[data-faixas="${id}"] tr`)].slice(1).map((tr, i, todas) => ({
       ate: i === todas.length - 1 ? 99999999 : centavos(tr.querySelector('[data-c="ate"]').value),
@@ -253,7 +260,7 @@ ${num('prMl', 'Comissão do Mercado Livre (%)')}<div><label for="prPeso">Peso pa
   $('#prTab').onchange = (e) => { const s = e.target.closest('select[data-e]'); if (s) { a.pesos = { ...a.pesos, [s.dataset.e]: Number(s.value) }; salvar(); precos(); } };
 
   // ---- Simulador: um preço de venda → quanto sobra em cada plataforma ----
-  const lerReais = (id) => { const t = $(id).value.trim().replace(/\./g, '').replace(',', '.'); const v = Number(t); return t !== '' && Number.isFinite(v) && v >= 0 ? Math.round(v * 100) : null; };
+  const lerReais = (id) => { const v = numBr($(id).value); return Number.isFinite(v) && v >= 0 ? Math.round(v * 100) : null; };
   let simEan = null;
   let simCanal = 'todas';
   function simular() {
@@ -311,7 +318,7 @@ ${num('prMl', 'Comissão do Mercado Livre (%)')}<div><label for="prPeso">Peso pa
     $('#prKitPesoLin').hidden = kitCanal === 'shopee' || kitCanal === 'tiktok';
     // Aceita um valor só ou vários somados com "+" (kit).
     const partes = $('#prKitCusto').value.split('+').map((x) => x.trim()).filter(Boolean);
-    const vals = partes.map((x) => { const v = Number(x.replace(/\./g, '').replace(',', '.')); return Number.isFinite(v) && v >= 0 ? Math.round(v * 100) : null; });
+    const vals = partes.map((x) => { const v = numBr(x); return Number.isFinite(v) && v >= 0 ? Math.round(v * 100) : null; });
     const custo = vals.length && !vals.includes(null) ? vals.reduce((t, v) => t + v, 0) : null;
     $('#prKitSoma').textContent = custo && vals.length > 1 ? `Custo do kit: ${reais(custo)}` : '';
     if (!custo) { $('#prKitRes').innerHTML = ''; return; }
