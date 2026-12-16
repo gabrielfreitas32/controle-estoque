@@ -819,3 +819,9 @@ button.b.perigo{color:var(--err);border-color:var(--err)}
 #lcTab td{vertical-align:top}
 #lcTab .p{white-space:normal}
 @media (max-width:760px){.lc-kpis{grid-template-columns:1fr 1fr}}
+/* Montar kit no quadro de anúncios sem vínculo */
+.cv-kitrow td{background:var(--card2,transparent)}
+.cv-kit{padding:6px 2px 4px}.cv-kit .note{margin:4px 0 10px}
+.cv-kl{display:flex;gap:8px;align-items:center;margin-bottom:8px;max-width:720px}
+.cv-kl [data-kp]{flex:1;margin:0}.cv-kl [data-kq]{width:70px;margin:0;text-align:right}.cv-kl .b{margin:0}
+.cv-kfim{align-items:end;margin-top:12px}.cv-kfim>div:first-child{max-width:220px}

@@ -100,7 +100,7 @@ export function criarPedidos(db) {
       for (const p of r.produtos) {
         const atual = esperado.get(p.ean) || { ean: p.ean, quantidade: 0, origens: [] };
         atual.quantidade += p.quantidade;
-        atual.origens.push(r.tipo === 'kit' ? `kit ${r.nome}` : l.anuncio);
+        atual.origens.push(r.tipo === 'kit' ? (/^kit\b/i.test(r.nome) ? r.nome : `kit ${r.nome}`) : l.anuncio);
         esperado.set(p.ean, atual);
       }
     }

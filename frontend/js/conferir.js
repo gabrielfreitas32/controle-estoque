@@ -252,12 +252,77 @@ async function confVinculos() {
         `<td class="num">${l.pedidos}</td>` +
         `<td><input list="dlAlvos" data-alvo placeholder="Digite o nome ou o EAN" value="${sug ? esc(rotuloAlvo(sug)) : ''}" class="${sug ? 'sugestao' : ''}" title="${sug ? 'Sugestão pelo nome: confira antes de vincular' : ''}">${sug ? '<span class="sub cv-sug">sugestão pelo nome, confira</span>' : ''}</td>` +
         `<td class="num"><input type="number" min="1" max="100" value="1" title="Quantas unidades desse produto saem por anúncio vendido (ex.: anúncio de 2 unidades = 2)" data-q class="cv-q"></td>` +
-        `<td class="cv-acoes"><button class="b mini" type="button" data-vincular>Vincular</button><button class="b g mini" type="button" data-ignorar>Não controlar</button></td></tr>`;
+        `<td class="cv-acoes"><button class="b mini" type="button" data-vincular>Vincular</button><button class="b g mini" type="button" data-montar>Montar kit</button><button class="b g mini" type="button" data-ignorar>Não controlar</button></td></tr>`;
     }).join('');
 }
 
 $('#confVincTab').addEventListener('input', (e) => { if (e.target.dataset.alvo !== undefined) { e.target.classList.remove('sugestao'); const s = e.target.parentElement.querySelector('.cv-sug'); if (s) s.remove(); } });
+// ---------- Montar kit a partir do anúncio ----------
+// Para SKU de kit que o sistema ainda não conhece (ex.: KTCHHPB): monta o kit aqui, com sugestão dos produtos
+// pelo nome do anúncio ("Kit Perfume X + Body Splash Y"), cadastra com o próprio SKU e já vincula.
+function kitPartes(l) {
+  let t = l.anuncio.replace(/^\s*kit\s*(c\/|com|de)?\s*/i, '');
+  return t.split(/\s*\+\s*|\s+e\s+(?=[A-ZÁ-Ú])/).map((x) => x.trim()).filter((x) => x.length > 2).slice(0, 8).map((x) => {
+    const q = x.match(/^(\d{1,2})\s*(x|un\.?|unidades?)?\s+(.*)$/i);
+    const nome = q ? q[3] : x;
+    const p = confSugerir({ anuncio: nome, variacao: '' });
+    return { q: q ? Number(q[1]) : 1, p, nome };
+  });
+}
+const kitLinha = (it = {}) => `<div class="cv-kl"><input list="dlProdKit" data-kp placeholder="Produto (nome ou EAN)" value="${it.p ? esc(rotuloAlvo(it.p)) : ''}" class="${it.p ? 'sugestao' : ''}" title="${it.nome ? 'No anúncio: ' + esc(it.nome) : ''}">` +
+  `<input type="number" min="1" max="50" value="${it.q || 1}" data-kq aria-label="Quantidade no kit"><button type="button" class="b g mini" data-krem aria-label="Tirar">×</button></div>`;
+function abrirMontarKit(tr, l) {
+  const prox = tr.nextElementSibling;
+  if (prox && prox.classList.contains('cv-kitrow')) { prox.remove(); return; }
+  if (!$('#dlProdKit')) document.body.insertAdjacentHTML('beforeend', '<datalist id="dlProdKit"></datalist>');
+  $('#dlProdKit').innerHTML = Object.values(S.products).sort((a, b) => a.name.localeCompare(b.name)).map((p) => `<option value="${esc(rotuloAlvo(p))}">`).join('');
+  const sug = kitPartes(l);
+  const cod = String(l.sku || '').toUpperCase().replace(/[^A-Z0-9._-]/g, '').slice(0, 40);
+  const linha = document.createElement('tr');
+  linha.className = 'cv-kitrow';
+  linha.innerHTML = `<td colspan="5"><div class="cv-kit"><b>O que vai dentro de 1 kit "${esc(l.sku || '')}"?</b>` +
+    `<p class="note">${sug.some((x) => x.p) ? 'Sugestão pelo nome do anúncio: confira cada produto e a quantidade. ' : ''}Para 2 unidades do mesmo produto, coloque 2 na quantidade.</p>` +
+    `<div data-klist>${(sug.length ? sug : [{}, {}]).map(kitLinha).join('')}</div>` +
+    `<button type="button" class="b g mini" data-kadd>+ produto</button>` +
+    `<div class="row cv-kfim"><div><label>Código do kit</label><input data-kcod value="${esc(cod)}" maxlength="40"></div>` +
+    `<div class="cp-acoes"><button type="button" class="b" data-ksalvar>Salvar kit e vincular</button><button type="button" class="b g" data-kcancel>Cancelar</button></div></div>` +
+    '<span class="sub cv-erro" data-kerro></span></div></td>';
+  tr.after(linha);
+  linha.addEventListener('input', (e) => { if (e.target.dataset.kp !== undefined) e.target.classList.remove('sugestao'); });
+  linha.addEventListener('click', async (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.kadd !== undefined) { linha.querySelector('[data-klist]').insertAdjacentHTML('beforeend', kitLinha()); return; }
+    if (b.dataset.krem !== undefined) { b.closest('.cv-kl').remove(); return; }
+    if (b.dataset.kcancel !== undefined) { linha.remove(); return; }
+    if (b.dataset.ksalvar === undefined) return;
+    const erro = (m) => { linha.querySelector('[data-kerro]').textContent = m; };
+    const soma = new Map();
+    for (const d of linha.querySelectorAll('.cv-kl')) {
+      const v = d.querySelector('[data-kp]').value.trim();
+      if (!v) continue;
+      const p = find(v.includes('·') ? v.split('·').pop().trim() : v);
+      if (!p) { erro(`Produto não encontrado: ${v}`); d.querySelector('[data-kp]').focus(); return; }
+      soma.set(p.ean, (soma.get(p.ean) || 0) + (Number(d.querySelector('[data-kq]').value) || 1));
+    }
+    if (!soma.size) { erro('Escolha pelo menos um produto.'); return; }
+    const codigo = linha.querySelector('[data-kcod]').value.trim().toUpperCase();
+    b.disabled = true;
+    try {
+      if (!S.kits[codigo]) await api('POST', '/kits', { codigo, nome: l.anuncio.slice(0, 120), itens: [...soma].map(([ean, quantidade]) => ({ ean, quantidade })) });
+      const so = tr.querySelector('[data-so]');
+      await api('POST', '/vinculos', { sku: l.sku, variacao: l.variacao, so_variacao: !!(so && so.checked), quantidade: Number(tr.querySelector('[data-q]').value) || 1, tipo: 'kit', alvo: codigo });
+      await carregar();
+      linha.remove();
+      tr.classList.add('feito');
+      setTimeout(async () => { await confVinculos(); await confAtualizarLista(); }, 250);
+    } catch (err) { b.disabled = false; erro(err.message); }
+  });
+}
+
 $('#confVincTab').addEventListener('click', async (e) => {
+  const mk = e.target.closest('[data-montar]');
+  if (mk) { const t = mk.closest('tr'); abrirMontarKit(t, confSemVinculo[Number(t.dataset.i)]); return; }
   const b = e.target.closest('[data-vincular],[data-ignorar]');
   if (!b) return;
   const tr = b.closest('tr');
