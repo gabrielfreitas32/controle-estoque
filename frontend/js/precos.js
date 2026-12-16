@@ -63,6 +63,8 @@
   let a = { ...PADRAO };
   try { a = { ...PADRAO, ...JSON.parse(localStorage.getItem(CHAVE) || '{}') }; } catch (e) { /* usa o padrão */ }
   const salvar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(a)); } catch (e) { /* sem armazenamento */ } };
+  // A tela Lucro usa as mesmas taxas e os mesmos ajustes (imposto, insumos, Mercado Livre, frete do TikTok).
+  window.precosCalc = { taxas, config: () => a, PESOS: ML_ENVIO.map(([n]) => n) };
   const pesos = (sel) => ML_ENVIO.map(([n], i) => `<option value="${i}"${i === sel ? ' selected' : ''}>${n}</option>`).join('');
   const num = (id, rot) => `<div><label for="${id}">${rot}</label><input id="${id}" inputmode="decimal" autocomplete="off"></div>`;
 

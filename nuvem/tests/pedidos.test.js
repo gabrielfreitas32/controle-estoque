@@ -166,3 +166,16 @@ test('remover pedidos pendentes: não mexe no estoque, no histórico, nos confer
   assert.equal((await ped.listarVinculos()).length, 1, 'vínculo continua');
   await assert.rejects(ped.abrir('BR111'), (x) => x.codigo === 'PEDIDO_NAO_ENCONTRADO');
 });
+
+test('custo das linhas vendidas: produto, kit, padrão de kit, não controlado e sem vínculo', async () => {
+  const { db, ped } = await cenario();
+  for (const [ean, c] of [['7891', 4000], ['7894', 3000], ['7895', 500]]) await db.prepare('UPDATE produtos SET preco_custo_centavos = ? WHERE ean = ?').bind(c, ean).run();
+  await ped.vincular({ sku: 'APOTECARIO5', tipo: 'ignorar' }, 'ana');
+  const r = await ped.custoDasLinhas([
+    { sku: 'KTPNA3P', quantidade: 2 }, { sku: 'PGLC', quantidade: '1.0' }, { sku: '2PGLC', quantidade: 1 },
+    { sku: 'APOTECARIO5', quantidade: 1 }, { sku: 'NAO-EXISTE-XYZ', quantidade: 1 }, { sku: '7892', quantidade: 1 }]);
+  assert.deepEqual(r.map((x) => [x.tipo, x.custo_centavos, x.sem_custo]), [
+    ['kit', 2 * (3000 + 2 * 500), false], ['produto', 4000, false], ['kit', 8000, false],
+    ['ignorar', 0, true], [null, 0, true], ['produto', 0, true]]);
+  await assert.rejects(ped.custoDasLinhas([]));
+});

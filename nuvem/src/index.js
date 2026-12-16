@@ -89,6 +89,8 @@ function rotas(estoque, usuarios, env) {
     return alertas.listar(Date.now(), rep.itens);
   });
   r('POST', '/api/zerados/:ean/:acao', { perfis: TODOS }, ({ params, usuario }) => alertas.marcar(params.ean, params.acao, usuario.nome));
+  // Lucro por pedido: custo das linhas do export do UpSeller (o navegador faz o resto da conta).
+  r('POST', '/api/lucro/custos', { perfis: ADMIN }, ({ body }) => pedidos.custoDasLinhas(body.linhas));
   r('GET', '/api/notas', { perfis: ADMIN }, () => notas.listar());
   r('POST', '/api/notas/:chave/receber', { perfis: ADMIN }, ({ params, body, usuario }) => notas.receber(params.chave, body.itens, usuario.nome));
   r('POST', '/api/notas/:chave/descartar', { perfis: ADMIN }, ({ params }) => notas.descartar(params.chave));

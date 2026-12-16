@@ -114,6 +114,25 @@ export function criarPedidos(db) {
   const linhasDe = (id) => todos('SELECT * FROM pedido_itens WHERE pedido_id = ? ORDER BY linha', id);
 
   return {
+    // Lucro por pedido: o custo de cada linha vendida (SKU do anúncio → produtos do estoque → preço de custo).
+    async custoDasLinhas(linhas) {
+      if (!Array.isArray(linhas) || !linhas.length) throw invalido('Nenhuma linha para calcular.');
+      if (linhas.length > 5000) throw invalido('Envie no máximo 5000 linhas por vez.');
+      const m = await mapas();
+      const custos = new Map((await todos('SELECT ean, preco_custo_centavos FROM produtos')).map((p) => [p.ean, p.preco_custo_centavos]));
+      return linhas.map((l) => {
+        const q = Math.max(1, Math.round(Number(l.quantidade) || 1));
+        const r = resolver({ sku: l.sku, variacao: l.variacao, quantidade: q }, m);
+        const produtos = r.produtos.map((p) => ({ ean: p.ean, nome: m.porEan.get(p.ean)?.nome || p.ean, quantidade: p.quantidade, custo_unit: custos.get(p.ean) || 0 }));
+        return {
+          tipo: r.tipo, // 'produto' | 'kit' | 'ignorar' (não controlado, ex.: decante) | null (sem vínculo)
+          produtos,
+          custo_centavos: produtos.reduce((s, p) => s + p.quantidade * p.custo_unit, 0),
+          sem_custo: r.tipo === null || r.tipo === 'ignorar' || produtos.some((p) => !p.custo_unit),
+        };
+      });
+    },
+
     // Recebe os pedidos já lidos da planilha (o navegador lê o .xlsx e manda só as colunas necessárias).
     async importar(lista, usuario, agora = Date.now()) {
       if (!Array.isArray(lista) || !lista.length) throw invalido('Nenhum pedido no arquivo.');

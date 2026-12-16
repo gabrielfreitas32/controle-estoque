@@ -803,3 +803,19 @@ button.b.perigo{color:var(--err);border-color:var(--err)}
 .nf-acoes{display:flex;gap:8px;align-items:center}
 @media (max-width:760px){.nf-escolha{grid-template-columns:1fr}.nota-scan{max-width:none}.nf-acoes{flex-direction:column;align-items:stretch}}
 .sit.acaminho{color:var(--ok);font-weight:600}
+
+/* ---------- Lucro por pedido ---------- */
+.lc-kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:10px}
+.lc-kpi{display:grid;gap:2px;padding:12px 14px;border-radius:14px;background:var(--sur);border:1px solid var(--line)}
+.lc-kpi span{font-size:12.5px;color:var(--mut)}
+.lc-kpi b{font-size:20px;font-variant-numeric:tabular-nums}
+.lc-kpi small{font-size:11.5px;color:var(--mut)}
+.lc-kpi.pos b{color:var(--ok)}
+.lc-kpi.neg b{color:var(--err)}
+.lc-neg,.lc-neg b{color:var(--err)}
+.lc-cfg{margin:4px 2px 12px;font-size:12.5px}
+.lc-vista{display:flex;align-items:center;gap:10px;margin-bottom:4px;flex-wrap:wrap}
+.lc-vista #lcCsv{margin-left:auto}
+#lcTab td{vertical-align:top}
+#lcTab .p{white-space:normal}
+@media (max-width:760px){.lc-kpis{grid-template-columns:1fr 1fr}}
