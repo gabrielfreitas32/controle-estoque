@@ -121,8 +121,8 @@
   const tela = document.createElement('section');
   tela.id = 't-precos';
   tela.hidden = true;
-  tela.innerHTML = `<div class="card pr-kit"><b>Calculadora de kit</b><p class="note">Digite o custo total do kit (a soma do que vocês pagaram nos produtos). O sistema coloca taxas, imposto, insumos e afiliado e mostra por quanto vender em cada plataforma.</p>
-<div class="row"><div><label for="prKitCusto">Custo do kit (R$)</label><input id="prKitCusto" inputmode="decimal" autocomplete="off" placeholder="Ex.: 45,90"></div><div><label for="prKitPeso">Peso do kit com embalagem</label><select id="prKitPeso"></select></div></div>
+  tela.innerHTML = `<div class="card pr-kit"><b>Calculadora: kit ou produto novo</b><p class="note">Digite o custo: de um kit (a soma dos produtos) ou de um produto que vocês ainda não têm, com o valor da pesquisa de mercado. Não precisa estar cadastrado. O sistema coloca taxas, imposto, insumos e afiliado e mostra por quanto vender em cada plataforma.</p>
+<div class="row"><div><label for="prKitCusto">Custo (R$)</label><input id="prKitCusto" inputmode="decimal" autocomplete="off" placeholder="Ex.: 45,90"></div><div><label for="prKitPeso">Peso com embalagem</label><select id="prKitPeso"></select></div></div>
 <div id="prKitRes" class="pr-kitres" aria-live="polite"></div></div>
 <div class="card pr-sim"><b>Simulador: vou vender por quanto?</b><p class="note">Escolha o produto (ou digite o custo) e o preço de venda: aparece quanto sobra em cada plataforma.</p>
 <div class="row"><div class="pr-sim-prod"><label for="prSimProd">Produto</label><input id="prSimProd" list="prSimLista" autocomplete="off" placeholder="Nome, SKU ou EAN"><datalist id="prSimLista"></datalist></div>
