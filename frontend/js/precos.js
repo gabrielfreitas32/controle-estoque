@@ -72,7 +72,9 @@
 #prTab td{vertical-align:top}#prTab .p{white-space:normal;min-width:11em;display:block;font-weight:550}
 #prTab .sub{display:block;font-size:12px;color:var(--mut);margin-top:2px}#prTab .preco{font-size:15.5px;font-weight:650}
 #prTab .evita{color:var(--warn)}#prTab select{width:auto;padding:5px 8px;font-size:13px}
-#t-precos .so-alerta{margin-top:14px}#prQ{margin-bottom:12px}#t-precos .card .row+.note{margin:14px 0 0}</style>`);
+#t-precos .so-alerta{margin-top:14px}.pr-sim .note{margin:4px 0 10px}.pr-sim .row{margin-bottom:10px}.pr-sim-prod{flex:2}
+#prSimTab td:first-child{color:var(--mut)}#prSimTab .pr-total td{border-top:1px solid var(--line2);font-size:15px}#prSimTab .pr-total td:first-child{color:var(--tx)}
+.pr-neg{color:var(--err)}.pr-pos{color:var(--ok)}#prQ{margin-bottom:12px}#t-precos .card .row+.note{margin:14px 0 0}</style>`);
 
   const tela = document.createElement('section');
   tela.id = 't-precos';
@@ -82,6 +84,10 @@
 ${num('prMl', 'Comissão do Mercado Livre (%)')}<div><label for="prPeso">Peso padrão com embalagem</label><select id="prPeso">${pesos(a.peso)}</select></div></div>
 <label class="so-alerta"><input type="checkbox" id="prFrete"> Participo do programa de frete do TikTok Shop (mais 6%)</label>
 <p class="note">Já inclui comissão, taxa fixa e, no Mercado Livre, o envio por Coleta, Agência ou Full com reputação verde. Não inclui cupom, afiliado, anúncio pago nem taxa de campanha. Taxas conferidas em 15/12/2026.</p></div>
+<div class="card pr-sim"><b>Simulador: vou vender por quanto?</b><p class="note">Escolha o produto (ou digite o custo) e o preço de venda: aparece na hora quanto sobra em cada plataforma.</p>
+<div class="row"><div class="pr-sim-prod"><label for="prSimProd">Produto</label><input id="prSimProd" list="prSimLista" autocomplete="off" placeholder="Nome, SKU ou EAN"><datalist id="prSimLista"></datalist></div>
+${num('prSimCusto', 'Custo (R$)')}${num('prSimPreco', 'Preço de venda (R$)')}</div>
+<div class="periodos" id="prSimCanal" role="group" aria-label="Plataforma"><button type="button" data-c="todas" class="on">Todas</button><button type="button" data-c="shopee">Shopee</button><button type="button" data-c="tiktok">TikTok Shop</button><button type="button" data-c="ml">Mercado Livre</button></div><div class="tw"><table id="prSimTab"></table></div></div>
 <input id="prQ" type="search" placeholder="Buscar por nome, EAN ou SKU" aria-label="Buscar produto"><div class="tw"><table id="prTab"></table></div>`;
   $('#t-repo').after(tela);
 
@@ -130,18 +136,66 @@ ${num('prMl', 'Comissão do Mercado Livre (%)')}<div><label for="prPeso">Peso pa
       const ok = t !== '' && v >= 0 && v <= max;
       $(id).setAttribute('aria-invalid', String(!ok));
       $(id).style.borderColor = ok ? '' : 'var(--err)';
-      if (ok) { gravar(v); salvar(); precos(); }
+      if (ok) { gravar(v); salvar(); precos(); simular(); }
     };
   };
   ligarNumero('#prImposto', 40, (v) => { a.imposto = v; });
   ligarNumero('#prInsumos', 1000, (v) => { a.insumos = v; });
   ligarNumero('#prLucro', 1000, (v) => { a.lucro = v; });
   ligarNumero('#prMl', 40, (v) => { a[a.mlTipo === 'premium' ? 'mlPremium' : 'mlClassico'] = v; });
-  $('#prTipo').onchange = (e) => { a.mlTipo = e.target.value; salvar(); preencher(); precos(); };
-  $('#prPeso').onchange = (e) => { a.peso = Number(e.target.value); salvar(); precos(); };
-  $('#prFrete').onchange = (e) => { a.ttFrete = e.target.checked; salvar(); precos(); };
+  $('#prTipo').onchange = (e) => { a.mlTipo = e.target.value; salvar(); preencher(); precos(); simular(); };
+  $('#prPeso').onchange = (e) => { a.peso = Number(e.target.value); salvar(); precos(); simular(); };
+  $('#prFrete').onchange = (e) => { a.ttFrete = e.target.checked; salvar(); precos(); simular(); };
   $('#prQ').oninput = precos;
   $('#prTab').onchange = (e) => { const s = e.target.closest('select[data-e]'); if (s) { a.pesos = { ...a.pesos, [s.dataset.e]: Number(s.value) }; salvar(); precos(); } };
+
+  // ---- Simulador: um preço de venda → quanto sobra em cada plataforma ----
+  const lerReais = (id) => { const t = $(id).value.trim().replace(/\./g, '').replace(',', '.'); const v = Number(t); return t !== '' && Number.isFinite(v) && v >= 0 ? Math.round(v * 100) : null; };
+  let simEan = null;
+  let simCanal = 'todas';
+  function simular() {
+    const custo = lerReais('#prSimCusto');
+    const preco = lerReais('#prSimPreco');
+    if (custo === null || !preco) { $('#prSimTab').innerHTML = '<tr><td class="note">Informe o custo e o preço de venda.</td></tr>'; return; }
+    const peso = (simEan && a.pesos[simEan]) ?? a.peso;
+    const ins = Math.round(a.insumos * 100);
+    const imp = parte(preco, a.imposto);
+    const col = (canal) => {
+      const tx = taxas(canal, preco, a, peso);
+      const lucro = preco - tx - imp - ins - custo;
+      const margem = Math.round((lucro / preco) * 1000) / 10;
+      const min = custo ? precoMinimo(canal, custo, a, peso) : null;
+      return { tx, lucro, margem, min };
+    };
+    const cs = [['shopee', 'Shopee'], ['tiktok', 'TikTok Shop'], ['ml', 'Mercado Livre']].filter(([c]) => simCanal === 'todas' || c === simCanal).map(([c, n]) => [n, col(c)]);
+    const linha = (rot, f, cls = '') => `<tr class="${cls}"><td>${rot}</td>${cs.map(([, r]) => `<td class="num">${f(r)}</td>`).join('')}</tr>`;
+    $('#prSimTab').innerHTML = `<tr><th></th>${cs.map(([n]) => `<th class="num">${n}</th>`).join('')}</tr>` +
+      linha('Venda', () => reais(preco)) +
+      linha('Taxas da plataforma', (r) => '− ' + reais(r.tx)) +
+      linha(`Imposto (${br(a.imposto)}%)`, () => '− ' + reais(imp)) +
+      linha('Insumos', () => '− ' + reais(ins)) +
+      linha('Custo do produto', () => '− ' + reais(custo)) +
+      linha('<b>Sobra (lucro)</b>', (r) => `<b class="${r.lucro < 0 ? 'pr-neg' : 'pr-pos'}">${reais(r.lucro)}</b>`, 'pr-total') +
+      linha('Margem sobre a venda', (r) => `<span class="${r.lucro < 0 ? 'pr-neg' : ''}">${br(r.margem)}%</span>`) +
+      (custo ? linha(`Preço mínimo (lucro de ${br(a.lucro)}% do custo)`, (r) => (r.min ? reais(r.min.min) : '—')) : '');
+  }
+  $('#prSimProd').oninput = () => {
+    const v = $('#prSimProd').value.trim();
+    const p = v ? find(v.includes('·') ? v.split('·').pop().trim() : v) : null;
+    simEan = p ? p.ean : null;
+    if (p && p.cost) $('#prSimCusto').value = br((p.cost / 100).toFixed(2));
+    simular();
+  };
+  $('#prSimCanal').onclick = (e) => {
+    const b = e.target.closest('[data-c]');
+    if (!b) return;
+    simCanal = b.dataset.c;
+    document.querySelectorAll('#prSimCanal button').forEach((x) => x.classList.toggle('on', x === b));
+    simular();
+  };
+  $('#prSimCusto').oninput = simular;
+  $('#prSimPreco').oninput = simular;
+  const listaSim = () => { $('#prSimLista').innerHTML = Object.values(S.products).filter((p) => p.cost).sort((x, y) => x.name.localeCompare(y.name)).map((p) => `<option value="${esc(p.name)} · ${esc(p.ean)}">`).join(''); };
   preencher();
 
   ABAS.push('precos');
@@ -150,6 +204,6 @@ ${num('prMl', 'Comissão do Mercado Livre (%)')}<div><label for="prPeso">Peso pa
   go = async function (t) { // eslint-disable-line no-global-assign
     if (t === 'precos' && !ehAdmin()) t = 'bipar';
     await irPara(t);
-    if (t === 'precos' && tab === 'precos') { $('#bMais').classList.add('on'); precos(); }
+    if (t === 'precos' && tab === 'precos') { $('#bMais').classList.add('on'); precos(); listaSim(); simular(); }
   };
 })();
