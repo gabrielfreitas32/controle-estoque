@@ -11,6 +11,7 @@ const hhmm = (t) => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', m
 async function conferir() {
   marcarGrupo('#confFiltro', confFiltro);
   await confAtualizarLista();
+  await confRetomar();
   if (ehAdmin()) confVinculos();
   setTimeout(() => $('#confScan').focus(), 50);
 }
@@ -59,7 +60,33 @@ function confFaltam() {
   return confAtual.dados.itens.reduce((s, i) => s + Math.max(0, i.quantidade - (confAtual.lidos[i.ean] || 0)), 0);
 }
 
+// O pedido aberto e o que já foi bipado ficam guardados neste aparelho: atualizar a página ou fechar o app
+// não perde a contagem. Ao voltar, o pedido reabre do ponto em que parou (se ainda estiver a conferir).
+const CONF_CHAVE = 'estoque_conf_aberto';
+function confGuardar() {
+  try {
+    if (confAtual) localStorage.setItem(CONF_CHAVE, JSON.stringify({ id: confAtual.dados.pedido.id, lidos: confAtual.lidos }));
+    else localStorage.removeItem(CONF_CHAVE);
+  } catch (e) { /* sem armazenamento */ }
+}
+async function confRetomar() {
+  if (confAtual) return;
+  let salvo = null;
+  try { salvo = JSON.parse(localStorage.getItem(CONF_CHAVE) || 'null'); } catch (e) { /* ignora */ }
+  if (!salvo || !salvo.id) return;
+  let d;
+  try { d = await api('GET', '/pedidos/abrir/' + encodeURIComponent(salvo.id)); } catch (e) { try { localStorage.removeItem(CONF_CHAVE); } catch (x) { /* ignora */ } return; }
+  if (d.pedido.status !== 'pendente') { try { localStorage.removeItem(CONF_CHAVE); } catch (x) { /* ignora */ } return; }
+  const lidos = {};
+  d.itens.forEach((i) => { const n = Math.min(Number(salvo.lidos?.[i.ean]) || 0, i.quantidade); if (n > 0) lidos[i.ean] = n; });
+  confAtual = { dados: d, lidos };
+  const n = Object.values(lidos).reduce((a, b) => a + b, 0);
+  confMsg('pend', `Pedido ${esc(d.pedido.id)} reaberto`, n ? `Continuando de onde parou: ${n} unidade(s) já bipada(s).` : 'Bipe os produtos.');
+  confDesenharPedido();
+}
+
 function confDesenharPedido() {
+  confGuardar();
   const box = $('#confPedido');
   if (!confAtual) { box.hidden = true; $('#confRot').textContent = 'Bipe a etiqueta do pedido'; $('#confScan').placeholder = 'Etiqueta (código de barras ou QR) ou nº do pedido'; confDesenharLista(); return; }
   const { pedido: p, itens, ignorados, sem_vinculo: sv } = confAtual.dados;
