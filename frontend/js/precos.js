@@ -16,7 +16,7 @@
     ['1,5 a 2 kg', [625, 745, 875, 1505, 1765, 1985, 2225, 2555]],
     ['2 a 3 kg', [635, 865, 915, 1645, 1915, 2165, 2435, 2705]],
   ];
-  const PADRAO = { imposto: 6, insumos: 1, lucro: 20, mlTipo: 'classico', mlClassico: 14, mlPremium: 19, ttFrete: true, peso: 2, pesos: {} };
+  const PADRAO = { imposto: 6, insumos: 1, lucro: 20, mlTipo: 'classico', mlClassico: 14, mlPremium: 19, ttFrete: true, ttAfiliado: 5, peso: 2, pesos: {} };
   const CHAVE = 'estoque_precos';
 
   // ---- Cálculo ----
@@ -32,8 +32,10 @@
     // Itens muito baratos: a parte fixa é no máximo metade do preço (Shopee e Mercado Livre).
     const fixo = canal === 'tiktok' ? f.fixo : Math.min(f.fixo, Math.round(p / 2));
     const frete = canal === 'tiktok' && a.ttFrete ? Math.min(parte(p, TIKTOK_FRETE.pct), TIKTOK_FRETE.teto) : 0;
-    return parte(p, f.pct) + fixo + frete;
+    return parte(p, f.pct) + fixo + frete + afiliado(canal, p, a);
   }
+  // Comissão do afiliado no TikTok Shop (sobre o preço do produto). 0 = venda sem afiliado.
+  function afiliado(canal, p, a) { return canal === 'tiktok' ? parte(p, a.ttAfiliado || 0) : 0; }
   const lucroEm = (canal, p, custo, a, peso) => p - taxas(canal, p, a, peso) - parte(p, a.imposto) - custo - Math.round(a.insumos * 100);
 
   // Menor preço que atinge o lucro desejado, e as faixas acima dele em que a taxa sobe e o lucro volta a ficar abaixo.
@@ -44,7 +46,7 @@
     const evitar = [];
     let ini = 1;
     for (const f of faixas(canal, a, peso)) {
-      const pct = f.pct + a.imposto + (canal === 'tiktok' && a.ttFrete ? TIKTOK_FRETE.pct : 0);
+      const pct = f.pct + a.imposto + (canal === 'tiktok' ? (a.ttFrete ? TIKTOK_FRETE.pct : 0) + (a.ttAfiliado || 0) : 0);
       if (pct >= 95) return null;
       let p = Math.max(ini, Math.floor((custo + Math.round(a.insumos * 100) + alvo) / (1 - pct / 100)));
       // Começa perto da resposta (sem a parte fixa) e sobe até servir.
@@ -64,7 +66,7 @@
   try { a = { ...PADRAO, ...JSON.parse(localStorage.getItem(CHAVE) || '{}') }; } catch (e) { /* usa o padrão */ }
   const salvar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(a)); } catch (e) { /* sem armazenamento */ } };
   // A tela Lucro usa as mesmas taxas e os mesmos ajustes (imposto, insumos, Mercado Livre, frete do TikTok).
-  window.precosCalc = { taxas, config: () => a, PESOS: ML_ENVIO.map(([n]) => n) };
+  window.precosCalc = { taxas, afiliado, config: () => a, PESOS: ML_ENVIO.map(([n]) => n) };
   const pesos = (sel) => ML_ENVIO.map(([n], i) => `<option value="${i}"${i === sel ? ' selected' : ''}>${n}</option>`).join('');
   const num = (id, rot) => `<div><label for="${id}">${rot}</label><input id="${id}" inputmode="decimal" autocomplete="off"></div>`;
 
@@ -74,7 +76,7 @@
 #prTab .evita{color:var(--warn)}#prTab select{width:auto;padding:5px 8px;font-size:13px}
 #t-precos .so-alerta{margin-top:14px}.pr-sim .note{margin:4px 0 10px}.pr-sim .row{margin-bottom:10px}.pr-sim-prod{flex:2}
 #prSimTab td:first-child{color:var(--mut)}#prSimTab .pr-total td{border-top:1px solid var(--line2);font-size:15px}#prSimTab .pr-total td:first-child{color:var(--tx)}
-.pr-neg{color:var(--err)}.pr-pos{color:var(--ok)}#prQ{margin-bottom:12px}#t-precos .card .row+.note{margin:14px 0 0}</style>`);
+.pr-frete{display:flex;align-items:flex-end}.pr-frete .so-alerta{margin:0 0 12px}.pr-neg{color:var(--err)}.pr-pos{color:var(--ok)}#prQ{margin-bottom:12px}#t-precos .card .row+.note{margin:14px 0 0}</style>`);
 
   const tela = document.createElement('section');
   tela.id = 't-precos';
@@ -82,8 +84,8 @@
   tela.innerHTML = `<div class="card"><div class="row">${num('prImposto', 'Imposto (% da venda)')}${num('prInsumos', 'Insumos por venda (R$)')}${num('prLucro', 'Lucro sobre o custo (%)')}</div>
 <div class="row"><div><label for="prTipo">Anúncio no Mercado Livre</label><select id="prTipo"><option value="classico">Clássico</option><option value="premium">Premium</option></select></div>
 ${num('prMl', 'Comissão do Mercado Livre (%)')}<div><label for="prPeso">Peso padrão com embalagem</label><select id="prPeso">${pesos(a.peso)}</select></div></div>
-<label class="so-alerta"><input type="checkbox" id="prFrete"> Participo do programa de frete do TikTok Shop (mais 6%)</label>
-<p class="note">Já inclui comissão, taxa fixa e, no Mercado Livre, o envio por Coleta, Agência ou Full com reputação verde. Não inclui cupom, afiliado, anúncio pago nem taxa de campanha. Taxas conferidas em 15/12/2026.</p></div>
+<div class="row">${num('prAfiliado', 'Comissão de afiliado no TikTok (%)')}<div class="pr-frete"><label class="so-alerta"><input type="checkbox" id="prFrete"> Participo do programa de frete do TikTok Shop (mais 6%)</label></div></div>
+<p class="note">Já inclui comissão, taxa fixa, no Mercado Livre o envio por Coleta, Agência ou Full com reputação verde e, no TikTok, a comissão do afiliado (coloque 0 para calcular venda sem afiliado). Não inclui cupom, anúncio pago nem taxa de campanha. Taxas conferidas em 15/12/2026.</p></div>
 <div class="card pr-sim"><b>Simulador: vou vender por quanto?</b><p class="note">Escolha o produto (ou digite o custo) e o preço de venda: aparece na hora quanto sobra em cada plataforma.</p>
 <div class="row"><div class="pr-sim-prod"><label for="prSimProd">Produto</label><input id="prSimProd" list="prSimLista" autocomplete="off" placeholder="Nome, SKU ou EAN"><datalist id="prSimLista"></datalist></div>
 ${num('prSimCusto', 'Custo (R$)')}${num('prSimPreco', 'Preço de venda (R$)')}</div>
@@ -109,7 +111,7 @@ ${num('prSimCusto', 'Custo (R$)')}${num('prSimPreco', 'Preço de venda (R$)')}</
   function preencher() {
     $('#prImposto').value = br(a.imposto); $('#prInsumos').value = br(a.insumos); $('#prLucro').value = br(a.lucro);
     $('#prTipo').value = a.mlTipo; $('#prMl').value = br(a.mlTipo === 'premium' ? a.mlPremium : a.mlClassico);
-    $('#prPeso').value = a.peso; $('#prFrete').checked = a.ttFrete;
+    $('#prPeso').value = a.peso; $('#prFrete').checked = a.ttFrete; $('#prAfiliado').value = br(a.ttAfiliado || 0);
   }
   function celula(canal, p, peso) {
     const r = precoMinimo(canal, p.cost, a, peso);
@@ -142,6 +144,7 @@ ${num('prSimCusto', 'Custo (R$)')}${num('prSimPreco', 'Preço de venda (R$)')}</
   ligarNumero('#prImposto', 40, (v) => { a.imposto = v; });
   ligarNumero('#prInsumos', 1000, (v) => { a.insumos = v; });
   ligarNumero('#prLucro', 1000, (v) => { a.lucro = v; });
+  ligarNumero('#prAfiliado', 50, (v) => { a.ttAfiliado = v; });
   ligarNumero('#prMl', 40, (v) => { a[a.mlTipo === 'premium' ? 'mlPremium' : 'mlClassico'] = v; });
   $('#prTipo').onchange = (e) => { a.mlTipo = e.target.value; salvar(); preencher(); precos(); simular(); };
   $('#prPeso').onchange = (e) => { a.peso = Number(e.target.value); salvar(); precos(); simular(); };
@@ -165,13 +168,14 @@ ${num('prSimCusto', 'Custo (R$)')}${num('prSimPreco', 'Preço de venda (R$)')}</
       const lucro = preco - tx - imp - ins - custo;
       const margem = Math.round((lucro / preco) * 1000) / 10;
       const min = custo ? precoMinimo(canal, custo, a, peso) : null;
-      return { tx, lucro, margem, min };
+      return { tx, af: afiliado(canal, preco, a), lucro, margem, min };
     };
     const cs = [['shopee', 'Shopee'], ['tiktok', 'TikTok Shop'], ['ml', 'Mercado Livre']].filter(([c]) => simCanal === 'todas' || c === simCanal).map(([c, n]) => [n, col(c)]);
     const linha = (rot, f, cls = '') => `<tr class="${cls}"><td>${rot}</td>${cs.map(([, r]) => `<td class="num">${f(r)}</td>`).join('')}</tr>`;
     $('#prSimTab').innerHTML = `<tr><th></th>${cs.map(([n]) => `<th class="num">${n}</th>`).join('')}</tr>` +
       linha('Venda', () => reais(preco)) +
-      linha('Taxas da plataforma', (r) => '− ' + reais(r.tx)) +
+      linha('Taxas da plataforma', (r) => '− ' + reais(r.tx - r.af)) +
+      (cs.some(([n]) => n === 'TikTok Shop') && a.ttAfiliado ? linha(`Afiliado TikTok (${br(a.ttAfiliado)}%)`, (r) => (r.af ? '− ' + reais(r.af) : '—')) : '') +
       linha(`Imposto (${br(a.imposto)}%)`, () => '− ' + reais(imp)) +
       linha('Insumos', () => '− ' + reais(ins)) +
       linha('Custo do produto', () => '− ' + reais(custo)) +

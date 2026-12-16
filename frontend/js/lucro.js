@@ -131,7 +131,7 @@
 
   function configTexto(a) {
     const ml = a.mlTipo === 'premium' ? `Premium ${a.mlPremium}%` : `Clássico ${a.mlClassico}%`;
-    return `Usando os ajustes da tela Preços: imposto ${String(a.imposto).replace('.', ',')}%, insumos ${reais(Math.round(a.insumos * 100))} por pedido, Mercado Livre ${ml}, frete do TikTok ${a.ttFrete ? 'sim' : 'não'}. Para mudar, ajuste em Preços e abra o arquivo de novo.`;
+    return `Usando os ajustes da tela Preços: imposto ${String(a.imposto).replace('.', ',')}%, insumos ${reais(Math.round(a.insumos * 100))} por pedido, Mercado Livre ${ml}, frete do TikTok ${a.ttFrete ? 'sim' : 'não'}, afiliado do TikTok ${String(a.ttAfiliado || 0).replace('.', ',')}% (nas taxas estimadas). Para mudar, ajuste em Preços e abra o arquivo de novo.`;
   }
 
   function desenhar() {
