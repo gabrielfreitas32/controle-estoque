@@ -71,7 +71,7 @@ export function criarAlertas(db) {
         .filter((i) => i.curva === 'A' && i.saldo > 0 && i.saldo <= LIMITE_ATENCAO)
         .map((i) => ({
           ean: i.ean, nome: i.nome, sku: i.sku || '', saldo: i.saldo, media_dia: i.media_dia, dias_restantes: i.dias_restantes,
-          vendidos_30: i.vendidos_periodo, nivel: i.saldo <= LIMITE_URGENTE ? 'urgente' : 'atencao', kits: kitsDe[i.ean] || [],
+          vendidos_30: i.vendidos_periodo, a_caminho: i.a_caminho || 0, nivel: i.saldo <= LIMITE_URGENTE ? 'urgente' : 'atencao', kits: kitsDe[i.ean] || [],
         }))
         .sort((a, b) => a.saldo - b.saldo || (b.media_dia || 0) - (a.media_dia || 0));
 

@@ -22,6 +22,19 @@ function rotas(estoque, usuarios, env) {
   const pedidos = criarPedidos(env.DB);
   const notas = criarNotas(env.DB);
   const alertas = criarAlertas(env.DB);
+  // Reposição descontando o que já está a caminho (nota chegou, mercadoria ainda não): não sugere comprar de novo.
+  const reposicao = async (params, comCusto = false) => {
+    const rep = await estoque.reposicao(params, comCusto);
+    const ac = await notas.quantidadesACaminho();
+    for (const i of rep.itens) {
+      i.a_caminho = ac[i.ean] || 0;
+      if (i.a_caminho) i.sugestao = Math.max(0, i.sugestao - i.a_caminho);
+    }
+    rep.resumo.unidades_sugeridas = rep.itens.reduce((s, i) => s + i.sugestao, 0);
+    rep.resumo.unidades_a_caminho = Object.values(ac).reduce((s, q) => s + q, 0);
+    if (comCusto) rep.resumo.valor_sugerido_centavos = rep.itens.reduce((s, i) => s + i.sugestao * (i.preco_custo_centavos || 0), 0);
+    return rep;
+  };
   const tokenHoras = Number(env.TOKEN_HORAS || 12);
   const lista = [];
   const r = (metodo, caminho, opcoes, fn) => {
@@ -72,11 +85,13 @@ function rotas(estoque, usuarios, env) {
   // Entrada de mercadoria pelo XML da NF-e (administrador).
   // Produtos zerados: lista de anúncios para pausar e, quando o estoque volta, para reativar.
   r('GET', '/api/zerados', { perfis: TODOS }, async () => {
-    const rep = await estoque.reposicao({ janela: 30, cobertura: 30, alerta: 15, parado: 60 });
+    const rep = await reposicao({ janela: 30, cobertura: 30, alerta: 15, parado: 60 });
     return alertas.listar(Date.now(), rep.itens);
   });
   r('POST', '/api/zerados/:ean/:acao', { perfis: TODOS }, ({ params, usuario }) => alertas.marcar(params.ean, params.acao, usuario.nome));
   r('GET', '/api/notas', { perfis: ADMIN }, () => notas.listar());
+  r('POST', '/api/notas/:chave/receber', { perfis: ADMIN }, ({ params, body, usuario }) => notas.receber(params.chave, body.itens, usuario.nome));
+  r('POST', '/api/notas/:chave/descartar', { perfis: ADMIN }, ({ params }) => notas.descartar(params.chave));
   r('GET', '/api/notas/vinculos/:cnpj', { perfis: ADMIN }, ({ params }) => notas.vinculos(params.cnpj));
   r('GET', '/api/notas/fornecedor/:cnpj', { perfis: ADMIN }, ({ params }) => notas.fornecedorDoCnpj(params.cnpj));
   r('GET', '/api/notas/situacao/:chave', { perfis: ADMIN }, ({ params }) => notas.situacao(params.chave));
@@ -87,7 +102,7 @@ function rotas(estoque, usuarios, env) {
   // Relatório (semanal por padrão): vendas, mais vendidos, o que repor, parados, curva ABC e conferência, numa resposta só.
   r('GET', '/api/relatorio', { perfis: ADMIN }, async ({ query }) => {
     const vendas = await estoque.ranking(query.periodo || 'semana-passada', true);
-    const rep = await estoque.reposicao({ janela: 30, cobertura: 30, alerta: 15, parado: 60 }, true);
+    const rep = await reposicao({ janela: 30, cobertura: 30, alerta: 15, parado: 60 }, true);
     const conferencia = await pedidos.resumo(vendas.inicio, vendas.fim);
     // Ordem: zerados primeiro; depois curva A, B, C; depois quem acaba antes.
     const urg = { zerado: 0, repor: 1 };
@@ -102,7 +117,7 @@ function rotas(estoque, usuarios, env) {
       conferencia,
     };
   });
-  r('GET', '/api/reposicao', {}, ({ query, usuario }) => estoque.reposicao(query, usuario.perfil === 'admin'));
+  r('GET', '/api/reposicao', {}, ({ query, usuario }) => reposicao(query, usuario.perfil === 'admin'));
 
   r('GET', '/api/kits', {}, () => estoque.listarKits());
   r('POST', '/api/kits', { perfis: ADMIN, status: 201 }, ({ body }) => estoque.criarKit(body));

@@ -75,7 +75,7 @@ function zerDesenhar() {
     `<div class="card zer-bloco acabando"><div class="zer-cab"><h3>Mais vendidos acabando</h3><span class="zer-n">${acabando.length}</span></div>` +
       `<p class="note">Produtos da curva A com ${zerLimites.atencao} ou menos em estoque (vermelho: ${zerLimites.urgente} ou menos). Reponha antes de zerar e confira se o estoque dos anúncios nas lojas bate com o daqui, para não vender o que não tem.</p>` +
       (acabando.length ? acabando.map((a) => `<div class="zer-item"><div class="zer-txt"><b>${esc(a.nome)}</b>` +
-        `<span class="sub"><span class="zer-resta ${a.nivel}">Restam ${a.saldo}</span>${a.media_dia ? ` · vende uns ${String(a.media_dia).replace('.', ',')} por dia` : ''}${a.dias_restantes !== null ? ` · acaba em ${a.dias_restantes <= 0 ? 'menos de 1 dia' : '~' + a.dias_restantes + ' dia' + (a.dias_restantes > 1 ? 's' : '')}` : ''}</span>` +
+        `<span class="sub"><span class="zer-resta ${a.nivel}">Restam ${a.saldo}</span>${a.media_dia ? ` · vende uns ${String(a.media_dia).replace('.', ',')} por dia` : ''}${a.a_caminho ? ` · <b>${a.a_caminho} a caminho</b>` : ''}${a.dias_restantes !== null ? ` · acaba em ${a.dias_restantes <= 0 ? 'menos de 1 dia' : '~' + a.dias_restantes + ' dia' + (a.dias_restantes > 1 ? 's' : '')}` : ''}</span>` +
         (a.sku ? `<span class="zer-skus">SKU <code>${esc(a.sku)}</code></span>` : '') +
         (a.kits.length ? `<span class="zer-kits">Também em: ${a.kits.map((k) => `<span class="zer-chip">${esc(k.nome)}</span>`).join('')}</span>` : '') +
         '</div></div>').join('') : '<p class="zer-vazio">Nenhum mais vendido com estoque baixo.</p>') + '</div>' +

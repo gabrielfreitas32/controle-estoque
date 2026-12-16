@@ -122,7 +122,11 @@ CREATE TABLE IF NOT EXISTS notas_entrada (
   unidades    INTEGER NOT NULL DEFAULT 0,
   valor_centavos INTEGER NOT NULL DEFAULT 0,
   usuario     TEXT NOT NULL DEFAULT '',
-  criado_em   INTEGER NOT NULL
+  criado_em   INTEGER NOT NULL,
+  status      TEXT NOT NULL DEFAULT 'recebida',  -- a_caminho (nota chegou, caixa não), recebida, registrada (já tinha entrado)
+  pendente    TEXT NOT NULL DEFAULT '',          -- itens da nota a caminho (JSON), até a caixa chegar
+  recebida_em INTEGER,
+  recebida_por TEXT NOT NULL DEFAULT ''
 );
 
 -- Código do produto no fornecedor (CNPJ + código da nota) -> EAN do nosso estoque, para a próxima nota já vir certa.

@@ -75,15 +75,41 @@ function nfFornecedorSugerido(nota, lembrado) {
 const custoUn = (l) => (l.qtd > 0 ? Math.round((l.total / l.qtd) * 100) : 0);
 const rotProd = (p) => `${p.name} · ${p.ean}`;
 
+const nfData = (ms) => new Date(ms).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+const nfDias = (ms) => Math.floor((Date.now() - ms) / 86_400_000);
+const NF_ATRASO_DIAS = 10;
+const NF_SIT = { a_caminho: 'A caminho', recebida: 'Recebida', registrada: 'Já tinha entrado' };
+let nfACaminho = []; // notas a caminho (para receber pela lista ou pelo bipe da DANFE)
+let nfLote = null;   // várias notas abertas de uma vez
+
 async function notas() {
-  try {
-    const lista = await api('GET', '/notas');
-    $('#notaHist').innerHTML = '<tr><th>Lançada em</th><th>Nota</th><th>Fornecedor</th><th class="num">Produtos</th><th class="num">Unidades</th><th class="num">Valor</th><th>Por</th></tr>' +
-      (lista.map((n) => `<tr><td>${new Date(n.criado_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</td><td>${esc(n.numero)}</td><td>${esc(n.fornecedor)}</td><td class="num">${n.itens}</td><td class="num">${n.unidades}</td><td class="num">${reais(n.valor_centavos)}</td><td>${esc(n.usuario)}</td></tr>`).join('')
-      || '<tr><td colspan="7" class="note">Nenhuma nota lançada ainda.</td></tr>');
-  } catch (e) { $('#notaHist').innerHTML = `<tr><td class="note">${esc(e.message)}</td></tr>`; }
+  let r;
+  try { r = await api('GET', '/notas'); } catch (e) { $('#notaHist').innerHTML = `<tr><td class="note">${esc(e.message)}</td></tr>`; return; }
+  nfACaminho = r.a_caminho;
+  $('#notaCaminho').innerHTML = nfACaminho.length
+    ? nfACaminho.map((n) => {
+      const dias = nfDias(n.criado_em);
+      const atrasada = dias > NF_ATRASO_DIAS;
+      return `<div class="zer-item"><div class="zer-txt"><b>${esc(n.fornecedor)} · NF ${esc(n.numero)}</b>` +
+        `<span class="sub">${n.itens_pendentes.length} produto(s), ${n.unidades} unidade(s), ${reais(n.valor_centavos)} · nota lançada ${dias === 0 ? 'hoje' : dias === 1 ? 'ontem' : `há ${dias} dias`}` +
+        `${atrasada ? ` <span class="zer-resta urgente">Atrasada: cobre o fornecedor</span>` : ''}</span></div>` +
+        `<div class="zer-acao nf-acoes"><button class="b" type="button" data-nf-receber="${esc(n.chave)}">Chegou: receber</button>` +
+        `<button class="b g mini" type="button" data-nf-descartar="${esc(n.chave)}">Descartar</button></div></div>`;
+    }).join('')
+    : '<p class="zer-vazio">Nenhuma nota esperando mercadoria.</p>';
+  $('#notaCaminhoN').textContent = nfACaminho.length;
+  $('#notaHist').innerHTML = '<tr><th>Quando</th><th>Nota</th><th>Fornecedor</th><th>Situação</th><th class="num">Unidades</th><th class="num">Valor</th><th>Por</th></tr>' +
+    (r.historico.map((n) => `<tr><td>${nfData(n.recebida_em || n.criado_em)}</td><td>${esc(n.numero)}</td><td>${esc(n.fornecedor)}</td><td>${NF_SIT[n.status] || esc(n.status)}</td>` +
+      `<td class="num">${n.status === 'registrada' ? '–' : n.unidades}</td><td class="num">${reais(n.valor_centavos)}</td><td>${esc(n.recebida_por || n.usuario)}</td></tr>`).join('')
+      || '<tr><td colspan="7" class="note">Nenhuma nota recebida ainda.</td></tr>');
   $('#dlFornNota').innerHTML = [...new Set(Object.values(S.products).map((p) => p.forn).filter(Boolean))].sort().map((f) => `<option value="${esc(f)}">`).join('');
   $('#dlProdNota').innerHTML = Object.values(S.products).sort((a, b) => a.name.localeCompare(b.name)).map((p) => `<option value="${esc(rotProd(p))}">`).join('');
+}
+
+function nfAvisoLancada(n) {
+  if (!n) return '';
+  if (n.status === 'a_caminho') return `<p class="nota-aviso">Esta nota já está guardada como a caminho desde ${nfData(n.criado_em)}. Quando a caixa chegar, bipe a DANFE ou use "Chegou: receber" na lista abaixo.</p>`;
+  return `<p class="nota-aviso">Esta nota já ${n.status === 'registrada' ? 'foi registrada (a mercadoria tinha entrado antes)' : 'deu entrada no estoque'} em ${nfData(n.recebida_em || n.criado_em)}, por ${esc(n.recebida_por || n.usuario)}. Ela não entra duas vezes.</p>`;
 }
 
 function notaDesenhar(lancada) {
@@ -96,7 +122,7 @@ function notaDesenhar(lancada) {
   area.innerHTML =
     `<div class="card nota-cab"><div><span class="cp-loja">${esc(nfDoc(cab.cnpj))}</span><b>${esc(cab.fornecedor)}</b>` +
     `<span class="note">NF ${esc(cab.numero)}${cab.serie ? ' série ' + esc(cab.serie) : ''} · emitida em ${esc(cab.emitida_em.split('-').reverse().join('/'))} · ${linhas.length} produto(s) · total da nota ${reais(Math.round(cab.valor * 100))}</span></div>` +
-    (lancada ? `<p class="nota-aviso">Esta nota já teve entrada em ${new Date(lancada.criado_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}, por ${esc(lancada.usuario)}. Ela não entra duas vezes.</p>` : '') + '</div>' +
+    nfAvisoLancada(lancada) + '</div>' +
     (semProduto ? `<p class="nota-aviso nota-falta">${semProduto} produto(s) da nota não foram encontrados no estoque. Escolha o produto certo na coluna "No estoque" ou deixe desmarcado para não dar entrada.</p>` : '') +
     `<div class="tw log"><table id="notaTab"><tr><th class="ck"></th><th>Na nota</th><th>No estoque</th><th class="num">Unidades</th><th class="num">Custo un.</th></tr>` +
     linhas.map((l, i) => {
@@ -114,33 +140,119 @@ function notaDesenhar(lancada) {
     `<span class="note">${esc(NF_ORIGEM[notaAtual.fornOrigem] || '')} Fica guardado para as próximas notas deste CNPJ.</span></div>` +
     `<div class="nota-opc"><label><input type="checkbox" id="notaCusto" ${notaAtual.atualizarCusto ? 'checked' : ''}> Atualizar o preço de custo com o valor da nota (com frete, IPI e ST rateados)</label>` +
     `<label><input type="checkbox" id="notaForn" ${notaAtual.preencherForn ? 'checked' : ''}> Colocar esse fornecedor nos produtos da nota que estão sem fornecedor</label></div>` +
-    `<div class="cp-acoes"><button class="b" type="button" id="notaOk" ${lancada || !sel.length ? 'disabled' : ''}>Dar entrada: ${sel.length} produto(s), ${unidades} unidade(s)</button><button class="b g" type="button" id="notaCancelar">Cancelar</button></div>` +
+    (lancada ? '<div class="cp-acoes"><button class="b g" type="button" id="notaCancelar">Fechar</button></div>'
+      : `<div class="nf-escolha">` +
+        `<button class="b" type="button" data-nf-modo="a_caminho" ${sel.length ? '' : 'disabled'}><b>Guardar como a caminho</b><small>A caixa ainda não chegou. O estoque entra quando vocês bipam a DANFE na chegada.</small></button>` +
+        `<button class="b g" type="button" data-nf-modo="receber" ${sel.length ? '' : 'disabled'}><b>A caixa já está aqui: dar entrada</b><small>Entram ${unidades} unidade(s) de ${sel.length} produto(s) agora.</small></button>` +
+        `<button class="b g" type="button" data-nf-modo="registrar"><b>Já entrou no estoque antes</b><small>Só registra a nota, sem mexer no saldo, para não entrar duas vezes.</small></button>` +
+        `</div><button class="b g mini" type="button" id="notaCancelar">Cancelar</button>`) +
     '<div id="notaFb" class="fb" hidden></div>';
 }
 
-async function notaAbrir(arquivo) {
+// Abre uma nota (para os botões) ou várias (lote: notas antigas a registrar, ou várias a caminho).
+async function nfPreparar(arquivo) {
+  const nota = lerNotaXml(await arquivo.text());
+  if (nota.cab.chave.length !== 44) throw new Error('Não achei a chave de acesso (44 dígitos) neste XML.');
+  const cnpj = encodeURIComponent(nota.cab.cnpj.replace(/\D/g, '') || '0');
+  const [vinc, sit, forn] = await Promise.all([api('GET', '/notas/vinculos/' + cnpj), api('GET', '/notas/situacao/' + nota.cab.chave), api('GET', '/notas/fornecedor/' + cnpj)]);
+  ligarNota(nota, vinc);
+  const [fornSistema, fornOrigem] = nfFornecedorSugerido(nota, forn.fornecedor);
+  return { ...nota, atualizarCusto: true, preencherForn: true, lancada: sit.lancada, fornSistema, fornOrigem, arquivo: arquivo.name };
+}
+
+async function notaAbrir(arquivos) {
   const fbEl = $('#notaArqFb');
+  nfLote = null; notaAtual = null; notaDesenhar();
   try {
-    const nota = lerNotaXml(await arquivo.text());
-    if (nota.cab.chave.length !== 44) throw new Error('Não achei a chave de acesso (44 dígitos) neste XML.');
-    const cnpj = encodeURIComponent(nota.cab.cnpj.replace(/\D/g, '') || '0');
-    const [vinc, sit, forn] = await Promise.all([api('GET', '/notas/vinculos/' + cnpj), api('GET', '/notas/situacao/' + nota.cab.chave), api('GET', '/notas/fornecedor/' + cnpj)]);
-    ligarNota(nota, vinc);
-    const [fornSistema, fornOrigem] = nfFornecedorSugerido(nota, forn.fornecedor);
-    notaAtual = { ...nota, atualizarCusto: true, preencherForn: true, lancada: sit.lancada, fornSistema, fornOrigem };
-    $('#notaArqFb').hidden = true;
-    notaDesenhar(sit.lancada);
+    if (arquivos.length === 1) {
+      notaAtual = await nfPreparar(arquivos[0]);
+      fbEl.hidden = true;
+      notaDesenhar(notaAtual.lancada);
+      return;
+    }
+    const lidas = [];
+    for (const a of arquivos) {
+      try { lidas.push(await nfPreparar(a)); } catch (e) { lidas.push({ erro: e.message, arquivo: a.name }); }
+    }
+    nfLote = lidas;
+    fbEl.hidden = true;
+    nfLoteDesenhar();
   } catch (e) { fb(fbEl, esc(e.message), 0, true); notaAtual = null; notaDesenhar(); }
 }
 
-$('#notaArq').onchange = async (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) await notaAbrir(f); };
+const nfCompleta = (n) => !n.erro && n.linhas.every((l) => l.ean);
+function nfLoteDesenhar() {
+  const novas = nfLote.filter((n) => !n.erro && !n.lancada);
+  const completas = novas.filter(nfCompleta);
+  $('#notaArea').innerHTML = `<div class="card zer-bloco"><div class="zer-cab"><h3>${nfLote.length} notas abertas</h3></div>` +
+    '<p class="note">Notas antigas, cuja mercadoria já entrou pela bipagem, devem ser só registradas. Notas de mercadoria que ainda não chegou podem ser guardadas como a caminho, desde que o sistema tenha encontrado todos os produtos; se faltar algum, abra essa nota sozinha.</p>' +
+    nfLote.map((n) => `<div class="zer-item"><div class="zer-txt"><b>${n.erro ? esc(n.arquivo) : `${esc(n.fornSistema)} · NF ${esc(n.cab.numero)}`}</b><span class="sub">` +
+      (n.erro ? `<span class="zer-resta urgente">${esc(n.erro)}</span>`
+        : n.lancada ? `Já está no sistema (${NF_SIT[n.lancada.status] || n.lancada.status}). Fica como está.`
+          : `Emitida em ${esc(n.cab.emitida_em.split('-').reverse().join('/'))} · ${n.linhas.length} produto(s)` + (nfCompleta(n) ? '' : ` · <span class="zer-resta">${n.linhas.filter((l) => !l.ean).length} produto(s) não encontrado(s)</span>`)) +
+      '</span></div></div>').join('') +
+    `<div class="nf-escolha">` +
+    `<button class="b g" type="button" data-nf-lote="registrar" ${novas.length ? '' : 'disabled'}><b>Registrar ${novas.length} nota(s): já entraram no estoque</b><small>Não mexe no saldo. Depois disso elas não entram duas vezes.</small></button>` +
+    `<button class="b g" type="button" data-nf-lote="a_caminho" ${completas.length ? '' : 'disabled'}><b>Guardar ${completas.length} nota(s) como a caminho</b><small>Só as que têm todos os produtos encontrados.</small></button>` +
+    `</div><button class="b g mini" type="button" id="notaCancelar">Cancelar</button><div id="notaFb" class="fb" hidden></div></div>`;
+}
+
+const nfItensDe = (n) => n.linhas.filter((l) => l.incluir && l.ean).map((l) => ({ ean: l.ean, quantidade: l.qtd, custo_centavos: custoUn(l), cprod: l.cprod }));
+const nfCorpo = (n, modo) => ({ ...n.cab, modo, itens: nfItensDe(n), atualizar_custo: n.atualizarCusto, preencher_fornecedor: n.preencherForn, fornecedor_sistema: n.fornSistema });
+
+function nfResultado(titulo, linha, produtos) {
+  $('#notaArea').innerHTML = `<div class="resultado ok"><div class="r-txt"><p class="r-tipo">${titulo}</p><p class="r-nome">${linha}</p>` +
+    (produtos && produtos.length ? `<p class="r-info">${produtos.map((p) => `${esc(p.nome)} +${p.quantidade} (fica ${p.saldo})${p.custo_novo !== p.custo_antes ? ` · custo ${reais(p.custo_antes)} → ${reais(p.custo_novo)}` : ''}`).join('<br>')}</p>` : '') +
+    '</div></div>';
+}
+
+$('#notaArq').onchange = async (e) => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) await notaAbrir(fs); };
+
+/* ---------- A caixa chegou: bipar a DANFE (o código de barras é a chave de acesso) ---------- */
+async function nfBipeDanfe(codigo) {
+  const chave = String(codigo || '').replace(/\D/g, '');
+  const fbEl = $('#notaScanFb');
+  if (chave.length !== 44) { fb(fbEl, 'Isso não parece o código da DANFE (a chave de acesso tem 44 números). Bipe o código de barras do alto da DANFE.', 0, true); beep(0); return; }
+  try {
+    const { lancada } = await api('GET', '/notas/situacao/' + chave);
+    if (!lancada) { fb(fbEl, 'Essa nota ainda não está no sistema. Abra o XML dela primeiro (exportado do UpSeller ou recebido por e-mail).', 0, true); beep(0); return; }
+    if (lancada.status !== 'a_caminho') { fb(fbEl, `A NF ${esc(lancada.numero)} de ${esc(lancada.fornecedor)} já ${lancada.status === 'registrada' ? 'foi registrada' : 'deu entrada'} em ${nfData(lancada.recebida_em || lancada.criado_em)}. Nada a fazer.`, 0, true); beep(0); return; }
+    fbEl.hidden = true;
+    nfReceberDesenhar(lancada);
+    beep(1);
+  } catch (e) { fb(fbEl, esc(e.message), 0, true); beep(0); }
+}
+$('#notaScan').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  const v = e.target.value; e.target.value = '';
+  nfBipeDanfe(v);
+});
+
+let nfRecebendo = null;
+function nfReceberDesenhar(n) {
+  nfRecebendo = n; nfLote = null; notaAtual = null;
+  const total = n.itens_pendentes.reduce((s, i) => s + i.quantidade, 0);
+  $('#notaArea').innerHTML = `<div class="card nota-cab"><div><span class="cp-loja">Chegou</span><b>${esc(n.fornecedor)} · NF ${esc(n.numero)}</b>` +
+    `<span class="note">Confira a caixa. Se veio menos de algum produto, corrija a quantidade antes de confirmar.</span></div></div>` +
+    '<div class="tw log"><table id="nfRecTab"><tr><th>Produto</th><th class="num">Na nota</th><th class="num">Chegou</th></tr>' +
+    n.itens_pendentes.map((i) => {
+      const p = S.products[i.ean];
+      return `<tr><td><span class="p">${esc(p ? p.name : i.ean)}</span><span class="sub">${esc(i.ean)}${p && p.sku ? ' · ' + esc(p.sku) : ''}</span></td><td class="num">${i.quantidade}</td>` +
+        `<td class="num"><input type="number" min="0" class="qtd-comprar" data-nf-rec="${esc(i.ean)}" value="${i.quantidade}" aria-label="Quantidade que chegou"></td></tr>`;
+    }).join('') + '</table></div>' +
+    `<div class="cp-acoes"><button class="b" type="button" id="nfRecOk">Confirmar chegada: dar entrada de <span id="nfRecTot">${total}</span> unidade(s)</button><button class="b g" type="button" id="notaCancelar">Cancelar</button></div><div id="notaFb" class="fb" hidden></div>`;
+}
 
 $('#notaArea').addEventListener('input', (e) => {
   if (e.target.id === 'notaFornSis' && notaAtual) notaAtual.fornSistema = e.target.value.trim();
+  if (e.target.dataset.nfRec !== undefined) {
+    $('#nfRecTot').textContent = [...document.querySelectorAll('[data-nf-rec]')].reduce((s, x) => s + Math.max(0, parseInt(x.value, 10) || 0), 0);
+  }
 });
 
 $('#notaArea').addEventListener('change', (e) => {
-  if (e.target.id === 'notaFornSis') return;
+  if (e.target.id === 'notaFornSis' || e.target.dataset.nfRec !== undefined) return;
   if (!notaAtual) return;
   if (e.target.id === 'notaCusto') { notaAtual.atualizarCusto = e.target.checked; return; }
   if (e.target.id === 'notaForn') { notaAtual.preencherForn = e.target.checked; return; }
@@ -158,18 +270,71 @@ $('#notaArea').addEventListener('change', (e) => {
 });
 
 $('#notaArea').addEventListener('click', async (e) => {
-  if (e.target.id === 'notaCancelar') { notaAtual = null; notaDesenhar(); return; }
-  if (e.target.id !== 'notaOk' || !notaAtual) return;
-  const { cab, linhas } = notaAtual;
-  const itens = linhas.filter((l) => l.incluir && l.ean).map((l) => ({ ean: l.ean, quantidade: l.qtd, custo_centavos: custoUn(l), cprod: l.cprod }));
-  e.target.disabled = true;
-  try {
-    const r = await api('POST', '/notas/entrada', { ...cab, itens, atualizar_custo: notaAtual.atualizarCusto, preencher_fornecedor: notaAtual.preencherForn, fornecedor_sistema: notaAtual.fornSistema });
-    await carregar();
-    notaAtual = null;
-    $('#notaArea').innerHTML = `<div class="resultado ok"><div class="r-txt"><p class="r-tipo">Entrada feita</p><p class="r-nome">NF ${esc(r.numero)}: ${r.unidades} unidade(s) em ${r.itens} produto(s)</p>` +
-      `<p class="r-info">${r.produtos.map((p) => `${esc(p.nome)} +${p.quantidade} (fica ${p.saldo})${p.custo_novo !== p.custo_antes ? ` · custo ${reais(p.custo_antes)} → ${reais(p.custo_novo)}` : ''}`).join('<br>')}</p></div></div>`;
-    beep(1);
+  const alvo = e.target.closest('button');
+  if (!alvo) return;
+  if (alvo.id === 'notaCancelar') { notaAtual = null; nfLote = null; nfRecebendo = null; notaDesenhar(); return; }
+
+  // Uma nota: a caminho, receber agora ou só registrar.
+  if (alvo.dataset.nfModo && notaAtual) {
+    const modo = alvo.dataset.nfModo;
+    alvo.disabled = true;
+    try {
+      const r = await api('POST', '/notas/entrada', nfCorpo(notaAtual, modo));
+      if (modo === 'receber') await carregar();
+      notaAtual = null;
+      if (modo === 'a_caminho') nfResultado('Guardada como a caminho', `NF ${esc(r.numero)}: ${r.unidades} unidade(s) de ${r.itens} produto(s) esperando a caixa. Quando chegar, bipe a DANFE.`);
+      else if (modo === 'receber') nfResultado('Entrada feita', `NF ${esc(r.numero)}: ${r.unidades} unidade(s) em ${r.itens} produto(s)`, r.produtos);
+      else nfResultado('Nota registrada', `NF ${esc(r.numero)} registrada como já recebida. O estoque não mudou.`);
+      beep(1);
+      notas();
+    } catch (err) { alvo.disabled = false; fb($('#notaFb'), esc(err.message), 0, true); beep(0); }
+    return;
+  }
+
+  // Várias notas de uma vez.
+  if (alvo.dataset.nfLote && nfLote) {
+    const modo = alvo.dataset.nfLote;
+    const alvos = nfLote.filter((n) => !n.erro && !n.lancada && (modo === 'registrar' || nfCompleta(n)));
+    alvo.disabled = true;
+    const falhas = [];
+    let ok = 0;
+    for (const n of alvos) {
+      try { await api('POST', '/notas/entrada', nfCorpo(n, modo)); ok += 1; } catch (err) { falhas.push(`NF ${n.cab.numero}: ${err.message}`); }
+    }
+    nfLote = null;
+    nfResultado(modo === 'registrar' ? 'Notas registradas' : 'Notas guardadas como a caminho', `${ok} nota(s) ${modo === 'registrar' ? 'registradas sem mexer no estoque' : 'esperando a mercadoria'}.` +
+      (falhas.length ? `<br>Não deu certo: ${falhas.map(esc).join('; ')}` : ''));
+    beep(falhas.length ? 0 : 1);
     notas();
-  } catch (err) { e.target.disabled = false; fb($('#notaFb'), esc(err.message), 0, true); beep(0); }
+    return;
+  }
+
+  // Caixa chegou (pelo bipe da DANFE ou pela lista).
+  if (alvo.id === 'nfRecOk' && nfRecebendo) {
+    const itens = [...document.querySelectorAll('[data-nf-rec]')].map((x) => ({ ean: x.dataset.nfRec, quantidade: Math.max(0, parseInt(x.value, 10) || 0) }));
+    alvo.disabled = true;
+    try {
+      const r = await api('POST', `/notas/${nfRecebendo.chave}/receber`, { itens });
+      await carregar();
+      nfRecebendo = null;
+      nfResultado('Mercadoria recebida', `NF ${esc(r.numero)}: entraram ${r.unidades} unidade(s)${r.faltou > 0 ? ` · faltaram ${r.faltou} em relação à nota` : ''}`, r.produtos);
+      beep(1);
+      notas();
+    } catch (err) { alvo.disabled = false; fb($('#notaFb'), esc(err.message), 0, true); beep(0); }
+  }
+});
+
+// Lista "a caminho": receber sem bipar (DANFE perdida) ou descartar nota guardada por engano.
+$('#notaCaminho').addEventListener('click', async (e) => {
+  const rec = e.target.closest('[data-nf-receber]');
+  if (rec) {
+    const n = nfACaminho.find((x) => x.chave === rec.dataset.nfReceber);
+    if (n) { nfReceberDesenhar(n); $('#notaArea').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    return;
+  }
+  const des = e.target.closest('[data-nf-descartar]');
+  if (!des) return;
+  if (des.dataset.confirmar !== '1') { des.dataset.confirmar = '1'; des.textContent = 'Toque de novo para descartar'; return; }
+  des.disabled = true;
+  try { await api('POST', `/notas/${des.dataset.nfDescartar}/descartar`); notas(); } catch (err) { des.disabled = false; des.textContent = err.message; }
 });

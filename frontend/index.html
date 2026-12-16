@@ -71,7 +71,7 @@
     <span class="nav-sep extra" data-admin aria-hidden="true">Administração</span>
     <button class="nav-item extra" type="button" data-t="repo" data-admin><svg class="ic" aria-hidden="true"><use href="#i-repor"/></svg><span>Reposição</span></button>
     <button class="nav-item extra" type="button" data-t="rel" data-admin><svg class="ic" aria-hidden="true"><use href="#i-relatorio"/></svg><span>Relatório</span></button>
-    <button class="nav-item extra" type="button" data-t="nota" data-admin><svg class="ic" aria-hidden="true"><use href="#i-nota"/></svg><span>Entrada por nota</span></button>
+    <button class="nav-item extra" type="button" data-t="nota" data-admin><svg class="ic" aria-hidden="true"><use href="#i-nota"/></svg><span>Notas de compra</span></button>
     <button class="nav-item extra" type="button" data-t="cadastro" data-admin><svg class="ic" aria-hidden="true"><use href="#i-cadastro"/></svg><span>Cadastro</span></button>
     <button class="nav-item extra" type="button" data-t="inv" data-admin><svg class="ic" aria-hidden="true"><use href="#i-inv"/></svg><span>Inventário</span></button>
     <button class="nav-item extra" type="button" data-t="usuarios" data-admin><svg class="ic" aria-hidden="true"><use href="#i-usuarios"/></svg><span>Usuários</span></button>
@@ -260,17 +260,25 @@
 </section>
 
 <section id="t-nota" hidden>
-  <!-- Entrada por nota: o XML da NF-e do fornecedor dá entrada em tudo de uma vez e atualiza o custo -->
+  <!-- Notas de compra: o XML guarda a nota como "a caminho"; quando a caixa chega, o bipe da DANFE dá a entrada -->
   <div class="card nota-abrir">
-    <div><b>Dar entrada pela nota fiscal</b><p class="note">Abra o arquivo XML da NF-e que o fornecedor manda por e-mail junto com a DANFE. O sistema encontra cada produto pelo EAN, mostra tudo para você conferir e dá a entrada de uma vez. A mesma nota nunca entra duas vezes.</p></div>
-    <label class="b" for="notaArq">Abrir XML da nota</label>
-    <input type="file" id="notaArq" accept=".xml,text/xml,application/xml" hidden>
+    <div><b>Caixa chegou? Bipe a DANFE</b><p class="note">Bipe o código de barras do alto da DANFE que veio com a mercadoria. O sistema acha a nota, mostra os produtos para conferir e só então dá a entrada no estoque.</p></div>
+    <input id="notaScan" class="nota-scan" inputmode="numeric" autocomplete="off" enterkeyhint="go" placeholder="Bipe ou digite a chave da nota (44 números)">
+  </div>
+  <div id="notaScanFb" class="fb" hidden></div>
+  <div class="card nota-abrir">
+    <div><b>Chegou a nota (XML)?</b><p class="note">Abra o XML que o fornecedor mandou por e-mail ou que vocês exportaram do UpSeller. Dá para abrir vários de uma vez. A nota fica guardada como "a caminho", sem mexer no estoque, até a caixa chegar. A mesma nota nunca entra duas vezes.</p></div>
+    <label class="b" for="notaArq">Abrir XML</label>
+    <input type="file" id="notaArq" accept=".xml,text/xml,application/xml" multiple hidden>
   </div>
   <div id="notaArqFb" class="fb" hidden></div>
   <div id="notaArea"></div>
   <datalist id="dlProdNota"></datalist>
   <datalist id="dlFornNota"></datalist>
-  <h3>Notas lançadas</h3>
+  <div class="card zer-bloco acabando"><div class="zer-cab"><h3>A caminho</h3><span class="zer-n" id="notaCaminhoN">0</span></div>
+    <p class="note">Notas que chegaram e cuja mercadoria ainda não chegou. O que está aqui é descontado da compra sugerida na Reposição. Mais de 10 dias: cobre o fornecedor.</p>
+    <div id="notaCaminho"></div></div>
+  <h3>Notas recebidas</h3>
   <div class="tw log"><table id="notaHist"></table></div>
 </section>
 
@@ -385,7 +393,7 @@
     <button class="mais-item" type="button" data-t="zer"><svg class="ic" aria-hidden="true"><use href="#i-zer"/></svg>Zerados</button>
     <button class="mais-item" type="button" data-t="repo" data-admin><svg class="ic" aria-hidden="true"><use href="#i-repor"/></svg>Reposição</button>
     <button class="mais-item" type="button" data-t="rel" data-admin><svg class="ic" aria-hidden="true"><use href="#i-relatorio"/></svg>Relatório</button>
-    <button class="mais-item" type="button" data-t="nota" data-admin><svg class="ic" aria-hidden="true"><use href="#i-nota"/></svg>Entrada por nota</button>
+    <button class="mais-item" type="button" data-t="nota" data-admin><svg class="ic" aria-hidden="true"><use href="#i-nota"/></svg>Notas de compra</button>
     <button class="mais-item" type="button" data-t="cadastro" data-admin><svg class="ic" aria-hidden="true"><use href="#i-cadastro"/></svg>Cadastro</button>
     <button class="mais-item" type="button" data-t="inv" data-admin><svg class="ic" aria-hidden="true"><use href="#i-inv"/></svg>Inventário</button>
     <button class="mais-item" type="button" data-t="usuarios" data-admin><svg class="ic" aria-hidden="true"><use href="#i-usuarios"/></svg>Usuários</button>

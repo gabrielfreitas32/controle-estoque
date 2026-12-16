@@ -1,6 +1,6 @@
 // Login, navegação entre abas e inicialização. Deve ser o último script carregado.
 const ABAS = ['bipar', 'conf', 'estoque', 'ranking', 'zer', 'repo', 'rel', 'nota', 'cadastro', 'hist', 'inv', 'usuarios'];
-const TITULOS = { bipar: 'Bipar', estoque: 'Estoque', ranking: 'Ranking de vendas', repo: 'Reposição', rel: 'Relatório', nota: 'Entrada por nota', zer: 'Produtos zerados', conf: 'Conferir pedidos', cadastro: 'Cadastro', hist: 'Histórico', inv: 'Inventário', usuarios: 'Usuários' };
+const TITULOS = { bipar: 'Bipar', estoque: 'Estoque', ranking: 'Ranking de vendas', repo: 'Reposição', rel: 'Relatório', nota: 'Notas de compra', zer: 'Produtos zerados', conf: 'Conferir pedidos', cadastro: 'Cadastro', hist: 'Histórico', inv: 'Inventário', usuarios: 'Usuários' };
 
 async function go(t) {
   if (!ehAdmin() && ['repo', 'rel', 'nota', 'cadastro', 'inv', 'usuarios'].includes(t)) t = 'bipar';

@@ -113,7 +113,7 @@ function repDesenhar() {
       const sit = REP_SIT[i.status];
       const q = repPedido[i.ean];
       return `<td><span class="p">${esc(i.nome)}${i.curva ? ` <span class="curva c${i.curva}" title="Curva ${i.curva}">${i.curva}</span>` : ''}</span>` +
-        `<span class="sub">${esc(i.fornecedor || SEM_FORN)}${sit[0] && i.status !== 'zerado' && i.status !== 'repor' ? ' · <span class="sit ' + sit[1] + '">' + sit[0] + '</span>' : ''}${i.estoque_minimo ? ' · mín. ' + i.estoque_minimo : ''}</span></td>` +
+        `<span class="sub">${esc(i.fornecedor || SEM_FORN)}${sit[0] && i.status !== 'zerado' && i.status !== 'repor' ? ' · <span class="sit ' + sit[1] + '">' + sit[0] + '</span>' : ''}${i.estoque_minimo ? ' · mín. ' + i.estoque_minimo : ''}${i.a_caminho ? ' · <span class="sit acaminho">' + i.a_caminho + ' a caminho</span>' : ''}</span></td>` +
         `<td class="num">${i.saldo}</td><td class="num m-oculta">${porDia(i.media_dia)}</td><td class="num">${duracao(i)}</td>` +
         `<td class="num"><input class="qtd-comprar" type="number" min="0" inputmode="numeric" data-q="${esc(i.ean)}" value="${q !== undefined ? q : i.sugestao}" aria-label="Quantidade para comprar de ${esc(i.nome)}"></td>`;
     };

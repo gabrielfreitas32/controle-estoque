@@ -795,3 +795,11 @@ button.b.perigo{color:var(--err);border-color:var(--err)}
 .nota-forn input{margin:0}
 .nota-forn .note{margin:0;font-size:12.5px}
 @media (max-width:760px){.nota-forn{grid-template-columns:1fr}}
+.nota-scan{max-width:360px;font-size:16px;font-variant-numeric:tabular-nums;margin:0}
+.nf-escolha{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0 10px}
+.nf-escolha .b{display:grid;gap:4px;text-align:left;height:auto;padding:12px 14px;white-space:normal}
+.nf-escolha .b b{font-size:14.5px}
+.nf-escolha .b small{font-size:12.5px;font-weight:400;opacity:.85;line-height:1.35}
+.nf-acoes{display:flex;gap:8px;align-items:center}
+@media (max-width:760px){.nf-escolha{grid-template-columns:1fr}.nota-scan{max-width:none}.nf-acoes{flex-direction:column;align-items:stretch}}
+.sit.acaminho{color:var(--ok);font-weight:600}
