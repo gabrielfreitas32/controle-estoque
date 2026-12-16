@@ -104,7 +104,7 @@
   const num = (id, rot) => `<div><label for="${id}">${rot}</label><input id="${id}" inputmode="decimal" autocomplete="off"></div>`;
 
   document.head.insertAdjacentHTML('beforeend', `<style>
-.pr-kitv{display:block;font-size:13.5px;font-weight:600;margin-top:4px}#prDetArea{margin-top:4px}.pr-kitcampos{margin-top:14px}.pr-kitpeso{margin:14px 0 0}.pr-kitpeso>div{max-width:340px}.pr-kitres{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:4px}
+.pr-kitv{display:block;font-size:13.5px;font-weight:600;margin-top:4px}#prDetArea{margin-top:4px}.pr-kitcampos{margin-top:14px}.pr-kitpeso{margin:14px 0 0}.pr-kitpeso>div{max-width:340px}.pr-kitres{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:4px}.pr-kitres .pr-kitml{grid-column:1/-1}
 .pr-kitbox{border:1px solid var(--line2);border-radius:12px;padding:12px 14px}.pr-kitn{display:block;color:var(--mut);font-size:13px}
 .pr-kitp{display:block;font-size:24px;font-weight:700;margin:2px 0}.pr-kitbox .sub{display:block;font-size:12px;color:var(--mut)}.pr-kitbox .evita{color:var(--warn)}
 .pr-kitres .pr-kitobs{grid-column:1/-1;margin:2px 0 0}@media (max-width:760px){.pr-kitres{grid-template-columns:1fr}}
@@ -323,7 +323,7 @@ ${num('prMl', 'Comissão do Mercado Livre (%)')}<div><label for="prPeso">Peso pa
         v = l >= alvo ? `<span class="pr-kitv pr-pos">Compensa: lucro de ${reais(l)}</span>`
           : `<span class="pr-kitv pr-neg">Não compensa: ${l < 0 ? 'prejuízo de ' + reais(-l) : 'lucro de só ' + reais(l)}</span>`;
       }
-      return `<div class="pr-kitbox"><span class="pr-kitn">${n}</span><span class="pr-kitp">${r ? reais(r.min) : '—'}</span>${v}</div>`;
+      return `<div class="pr-kitbox${c === 'ml' ? ' pr-kitml' : ''}"><span class="pr-kitn">${n}</span><span class="pr-kitp">${r ? reais(r.min) : '—'}</span>${v}</div>`;
     }).join('') + `<p class="note pr-kitobs">Preço para ter ${br(a.lucro)}% de lucro sobre o custo, já com todas as taxas.${conc ? ` "Compensa" = vendendo a ${reais(conc)} ainda sobra esse lucro.` : ''}</p>`;
   }
   $('#prDet').onclick = () => {
