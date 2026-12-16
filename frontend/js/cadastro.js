@@ -118,3 +118,48 @@ $('#kList').onclick = async (e) => {
   try { await api('DELETE', '/kits/' + encodeURIComponent(codigo)); await carregar(); kitList(); }
   catch (err) { fb($('#kFb'), esc(err.message), 0); }
 };
+
+// ---- Importar kits da exportação do UpSeller (Produtos do Armazém → KIT → Exportar) ----
+// Colunas usadas: "KIT SKU", "Título", "SKU de Produto" (EAN ou SKU interno) e "Qtd. SKU de Produto". Uma linha por componente.
+$('#kImpBtn').onclick = () => $('#kImpArq').click();
+$('#kImpArq').onchange = async (e) => {
+  const arq = e.target.files[0];
+  e.target.value = '';
+  if (!arq) return;
+  const f = $('#kImpFb');
+  try {
+    const linhas = await lerPlanilhaXlsx(await arq.arrayBuffer());
+    const cab = (linhas[0] || []).map((c) => String(c).trim().toLowerCase());
+    const col = (nome) => cab.indexOf(nome);
+    const [cK, cT, cS, cQ] = [col('kit sku'), col('título'), col('sku de produto'), col('qtd. sku de produto')];
+    if (cK < 0 || cS < 0) throw new Error('Não parece a exportação de KITs do UpSeller (faltam as colunas "KIT SKU" e "SKU de Produto").');
+    const kits = new Map();
+    for (const l of linhas.slice(1)) {
+      const cod = String(l[cK] || '').trim().toUpperCase();
+      if (!cod) continue;
+      if (!kits.has(cod)) kits.set(cod, { nome: String(l[cT] || cod).trim().slice(0, 120), itens: [], faltam: [] });
+      const k = kits.get(cod);
+      const sku = String(l[cS] || '').trim();
+      const p = find(sku);
+      const q = Math.max(1, Math.round(Number(String(l[cQ] || '1').replace(',', '.')) || 1));
+      if (!p) { k.faltam.push(sku); continue; }
+      const ja = k.itens.find((i) => i.ean === p.ean);
+      if (ja) ja.quantidade += q; else k.itens.push({ ean: p.ean, quantidade: q });
+    }
+    const r = { novos: [], ja: [], falta: [], erro: [] };
+    for (const [codigo, k] of kits) {
+      if (S.kits[codigo]) { r.ja.push(codigo); continue; }
+      if (k.faltam.length || !k.itens.length) { r.falta.push(`${codigo} (${k.nome.slice(0, 50)}): produto ${k.faltam.join(', ')} não cadastrado`); continue; }
+      fb(f, `Cadastrando kits… ${r.novos.length + 1} de ${kits.size}`, 1, true);
+      try { await api('POST', '/kits', { codigo, nome: k.nome, itens: k.itens }); r.novos.push(codigo); }
+      catch (err) { r.erro.push(`${codigo}: ${err.message}`); }
+    }
+    await carregar();
+    kitList();
+    const lista = (t, xs) => (xs.length ? `<p><b>${t}</b></p><ul>${xs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '');
+    f.innerHTML = `<div><p><b>${r.novos.length} kit(s) cadastrados.</b> ${r.ja.length ? r.ja.length + ' já existiam e não mudaram.' : ''}</p>` +
+      lista('Não cadastrados: falta o produto no estoque (cadastre o produto e importe de novo)', r.falta) + lista('Erro', r.erro) + '</div>';
+    f.className = 'fb ' + (r.novos.length || r.ja.length ? 'ok' : 'er');
+    f.hidden = false;
+  } catch (err) { fb(f, esc(err.message), 0, true); }
+};

@@ -188,8 +188,24 @@ const tokens = (t) => new Set(confNorm(t).split(/[^a-z0-9]+/).filter((w) => w.le
 
 // Sugestão pelo nome, só quando é bem clara: 2+ palavras próprias em comum (a variação pesa o dobro) e nenhum
 // outro produto empatado. Anúncio de kit não recebe sugestão (o certo é vincular a um kit cadastrado).
+// Anúncio de kit: sugere o kit cadastrado de nome mais parecido (tipos e tamanhos contam: perfume 100ml ≠ 50ml).
+const KIT_VAZIAS = new Set(['kit', 'com', 'para', 'ciclo', 'granado', 'phebo', 'eudora', 'siage', 'original', 'padrao', 'unidade', 'unidades', 'lata']);
+const kitTokens = (t) => new Set(confNorm(t).replace(/bodysplash/g, 'body splash').replace(/(\d+)\s*(ml|g)\b/g, '$1$2').split(/[^a-z0-9]+/)
+  .filter((w) => (w.length >= 3 || /\d/.test(w)) && !KIT_VAZIAS.has(w)));
+function confSugerirKit(l) {
+  const ta = kitTokens(l.anuncio + ' ' + l.variacao);
+  const notas = Object.values(S.kits).map((k) => {
+    const tk = kitTokens(k.name);
+    let n = 0; let fora = 0;
+    tk.forEach((w) => { if (ta.has(w)) n += 1; else fora += 1; });
+    return { k, n, s: n - fora / 2 };
+  }).sort((a, b) => b.s - a.s);
+  const [m, seg] = notas;
+  if (!m || m.n < 3 || (seg && seg.s >= m.s)) return null;
+  return { kit: true, name: m.k.name, ean: m.k.code };
+}
 function confSugerir(l) {
-  if (/^\s*kit\b/i.test(l.anuncio)) return null;
+  if (/^\s*kit\b/i.test(l.anuncio) || /\s\+\s/.test(l.anuncio)) return confSugerirKit(l);
   const ta = tokens(l.anuncio);
   const tv = tokens(l.variacao);
   const notas = Object.values(S.products).map((p) => {
@@ -201,7 +217,7 @@ function confSugerir(l) {
   if (!m || m.n < 2 || m.s < 3 || (seg && seg.s >= m.s)) return null;
   return m.p;
 }
-const rotuloAlvo = (p) => `${p.name} · ${p.ean}`;
+const rotuloAlvo = (p) => (p.kit ? `Kit: ${p.name} · ${p.ean}` : `${p.name} · ${p.ean}`);
 
 // Decantes e amostras: variação de 1, 2, 3, 5 ou 10 ml, ou "amostra"/"decant" no nome do anúncio.
 // Não têm EAN e não são bipados: ficam fora do controle de estoque.

@@ -1,7 +1,7 @@
 // Service worker: guarda as telas do sistema para abrir mesmo sem internet.
 // Sempre tenta a rede primeiro (versão mais nova); sem rede, usa a cópia guardada.
 // A API (/api/...) nunca é guardada: dados de estoque vêm sempre do servidor.
-const CACHE = 'estoque-telas-v21';
+const CACHE = 'estoque-telas-v22';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => {
