@@ -66,17 +66,18 @@ export function criarPedidos(db) {
     return p ? [{ ean: p.ean, quantidade: 1 }] : null;
   }
 
-  // Padrão de SKU de kit da loja: itens separados por "-" (PCHH-BSCHH) e quantidade na frente do item
-  // repetido (2BSCK = 2 x BSCK). Só vale se TODAS as partes forem reconhecidas; senão o anúncio pede vínculo.
+  // Padrão de SKU de kit da loja: itens separados por "-" ou "+" (PCHH-BSCHH, EAN+EAN) e quantidade na frente
+  // do item repetido (2BSCK, 2xBSCK, 2x7891000000110). Só vale se TODAS as partes forem reconhecidas; senão o anúncio pede vínculo.
   function composto(sku, m) {
-    const partes = sku.split('-').map((x) => x.trim());
+    const partes = sku.split(/[-+]/).map((x) => x.trim());
     if (partes.length > 20 || partes.some((x) => !x)) return null;
     if (partes.length === 1 && !/^\d{1,2}\D/.test(sku)) return null;
     const total = new Map();
     for (const pt of partes) {
       let itens = parte(pt, m);
       if (!itens) {
-        const q = pt.match(/^(\d{1,2})(\D.*)$/);
+        // 2BSCK, 2xBSCK, 2x7891000000110 ou 2 x 7891000000110
+        const q = pt.match(/^(\d{1,2})\s*[xX*]\s*(.+)$/) || pt.match(/^(\d{1,2})(\D.*)$/);
         if (!q || Number(q[1]) < 1) return null;
         const base = parte(q[2], m);
         if (!base) return null;

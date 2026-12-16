@@ -123,7 +123,7 @@ test('abre o pedido pelo conteúdo do QR Code da etiqueta (link, vários campos,
   await assert.rejects(ped.abrir('https://exemplo.com/nada-a-ver-1234567890'), (x) => x.codigo === 'PEDIDO_NAO_ENCONTRADO');
 });
 
-test('padrão de SKU de kit: itens com hífen e quantidade na frente (PCHH-BSCHH, 2BSCK)', async () => {
+test('padrão de SKU de kit: hífen ou +, SKU ou EAN, quantidade na frente (PCHH-BSCHH, 2BSCK, EAN+2xEAN)', async () => {
   const { e, ped } = await cenario();
   await e.criarProduto({ ean: '8001', nome: 'Perfume Ciclo Hello Hello 100ml', sku: 'PCHH', saldo: 10 }, 'ana');
   await e.criarProduto({ ean: '8002', nome: 'Body Splash Ciclo Hello Hello', sku: 'BSCHH', saldo: 10 }, 'ana');
@@ -147,6 +147,17 @@ test('padrão de SKU de kit: itens com hífen e quantidade na frente (PCHH-BSCHH
   // uma parte com vínculo manual também vale dentro do padrão
   await ped.vincular({ sku: 'NAOEXISTE', tipo: 'produto', alvo: '7892' }, 'ana');
   assert.deepEqual(await q('K4'), { 8001: 1, 7892: 1 });
+  // EAN no lugar do SKU, "+" como separador e "2x" na frente
+  await ped.importar([
+    { id: 'K7', rastreio: 'BRK0000000007', itens: [{ sku: '8001+8002', anuncio: 'Kit por EAN', quantidade: 1 }] },
+    { id: 'K8', rastreio: 'BRK0000000008', itens: [{ sku: '2x8003', anuncio: 'Kit 2 iguais por EAN', quantidade: 1 }] },
+    { id: 'K9', rastreio: 'BRK0000000009', itens: [{ sku: '8001 + 2x8003', anuncio: 'Kit misto', quantidade: 2 }] },
+    { id: 'K10', rastreio: 'BRK0000000010', itens: [{ sku: '2XBSCK-PCHH', anuncio: 'Kit 2x com SKU', quantidade: 1 }] },
+  ], 'ana');
+  assert.deepEqual(await q('K7'), { 8001: 1, 8002: 1 });
+  assert.deepEqual(await q('K8'), { 8003: 2 });
+  assert.deepEqual(await q('K9'), { 8001: 2, 8003: 4 });
+  assert.deepEqual(await q('K10'), { 8003: 2, 8001: 1 });
   const r = await ped.concluir('K3', { 8001: 1, 8003: 2, 7894: 1, 7895: 2 }, 'bia');
   assert.equal(r.baixas.length, 4);
 });
