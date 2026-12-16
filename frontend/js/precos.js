@@ -104,7 +104,7 @@
   const num = (id, rot) => `<div><label for="${id}">${rot}</label><input id="${id}" inputmode="decimal" autocomplete="off"></div>`;
 
   document.head.insertAdjacentHTML('beforeend', `<style>
-.pr-kitv{display:block;font-size:13.5px;font-weight:600;margin-top:4px}#prDetArea{margin-top:4px}.pr-kitres{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:4px}
+.pr-kitv{display:block;font-size:13.5px;font-weight:600;margin-top:4px}#prDetArea{margin-top:4px}.pr-kitcampos{margin-top:14px}.pr-kitpeso{margin:14px 0 0}.pr-kitpeso>div{max-width:340px}.pr-kitres{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:4px}
 .pr-kitbox{border:1px solid var(--line2);border-radius:12px;padding:12px 14px}.pr-kitn{display:block;color:var(--mut);font-size:13px}
 .pr-kitp{display:block;font-size:24px;font-weight:700;margin:2px 0}.pr-kitbox .sub{display:block;font-size:12px;color:var(--mut)}.pr-kitbox .evita{color:var(--warn)}
 .pr-kitres .pr-kitobs{grid-column:1/-1;margin:2px 0 0}@media (max-width:760px){.pr-kitres{grid-template-columns:1fr}}
@@ -121,10 +121,10 @@
   const tela = document.createElement('section');
   tela.id = 't-precos';
   tela.hidden = true;
-  tela.innerHTML = `<div class="card pr-kit"><div class="row"><div><label for="prKitCusto">Custo do kit ou do produto (R$)</label><input id="prKitCusto" inputmode="decimal" autocomplete="off" placeholder="Ex.: 45,90"></div><div><label for="prKitConc">Preço da concorrência (R$, opcional)</label><input id="prKitConc" inputmode="decimal" autocomplete="off" placeholder="Ex.: 99,90"></div></div>
-<div id="prKitRes" class="pr-kitres" aria-live="polite"></div></div>
+  tela.innerHTML = `<div class="card pr-kit"><div class="periodos" id="prKitCanal" role="group" aria-label="Plataforma"><button type="button" data-c="todas" class="on">Todas</button><button type="button" data-c="shopee">Shopee</button><button type="button" data-c="tiktok">TikTok Shop</button><button type="button" data-c="ml">Mercado Livre</button></div><div class="row pr-kitcampos"><div><label for="prKitCusto">Custo do kit ou do produto (R$)</label><input id="prKitCusto" inputmode="decimal" autocomplete="off" placeholder="Ex.: 45,90"></div><div><label for="prKitConc">Preço da concorrência (R$, opcional)</label><input id="prKitConc" inputmode="decimal" autocomplete="off" placeholder="Ex.: 99,90"></div></div>
+<div id="prKitRes" class="pr-kitres" aria-live="polite"></div><div class="row pr-kitpeso" id="prKitPesoLin"><div><label for="prKitPeso">Peso com embalagem (frete do Mercado Livre)</label><select id="prKitPeso"></select></div></div></div>
 <button class="b g mini" type="button" id="prDet" aria-expanded="false">Detalhes</button>
-<div id="prDetArea" hidden><div class="card"><div class="row"><div><label for="prKitPeso">Peso com embalagem (para o frete do Mercado Livre na calculadora)</label><select id="prKitPeso"></select></div></div></div>
+<div id="prDetArea" hidden>
 <div class="card pr-sim"><b>Simulador: vou vender por quanto?</b><p class="note">Escolha o produto (ou digite o custo) e o preço de venda: aparece quanto sobra em cada plataforma.</p>
 <div class="row"><div class="pr-sim-prod"><label for="prSimProd">Produto</label><input id="prSimProd" list="prSimLista" autocomplete="off" placeholder="Nome, SKU ou EAN"><datalist id="prSimLista"></datalist></div>
 ${num('prSimCusto', 'Custo (R$)')}${num('prSimPreco', 'Preço de venda (R$)')}</div>
@@ -303,15 +303,19 @@ ${num('prMl', 'Comissão do Mercado Livre (%)')}<div><label for="prPeso">Peso pa
   const listaSim = () => { $('#prSimLista').innerHTML = Object.values(S.products).filter((p) => p.cost).sort((x, y) => x.name.localeCompare(y.name)).map((p) => `<option value="${esc(p.name)} · ${esc(p.ean)}">`).join(''); };
   // ---- Calculadora de kit: custo → preço de venda em cada plataforma ----
   let kitPeso = null;
+  let kitCanal = 'todas';
   function calcKit() {
     const sel = $('#prKitPeso');
     const peso = kitPeso ?? a.peso;
     if (sel.options.length !== T.mlEnvio.length || Number(sel.value) !== peso) sel.innerHTML = pesos(peso);
+    $('#prKitPesoLin').hidden = kitCanal === 'shopee' || kitCanal === 'tiktok';
     const custo = lerReais('#prKitCusto');
     const conc = lerReais('#prKitConc');
     if (!custo) { $('#prKitRes').innerHTML = ''; return; }
     const alvo = Math.round((custo * a.lucro) / 100);
-    $('#prKitRes').innerHTML = [['shopee', 'Shopee'], ['tiktok', 'TikTok Shop'], ['ml', 'Mercado Livre']].map(([c, n]) => {
+    const cs = [['shopee', 'Shopee'], ['tiktok', 'TikTok Shop'], ['ml', 'Mercado Livre']].filter(([c]) => kitCanal === 'todas' || c === kitCanal);
+    $('#prKitRes').style.gridTemplateColumns = cs.length === 1 ? '1fr' : '';
+    $('#prKitRes').innerHTML = cs.map(([c, n]) => {
       const r = precoMinimo(c, custo, a, peso);
       let v = '';
       if (conc) {
@@ -330,6 +334,13 @@ ${num('prMl', 'Comissão do Mercado Livre (%)')}<div><label for="prPeso">Peso pa
   };
   $('#prKitCusto').oninput = calcKit;
   $('#prKitConc').oninput = calcKit;
+  $('#prKitCanal').onclick = (e) => {
+    const b = e.target.closest('[data-c]');
+    if (!b) return;
+    kitCanal = b.dataset.c;
+    document.querySelectorAll('#prKitCanal button').forEach((x) => x.classList.toggle('on', x === b));
+    calcKit();
+  };
   $('#prKitPeso').onchange = (e) => { kitPeso = Number(e.target.value); calcKit(); };
 
   preencher();
