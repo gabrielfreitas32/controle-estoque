@@ -5,6 +5,7 @@ let confFiltro = 'pendente';
 let confAtual = null; // { dados: resposta de /pedidos/abrir, lidos: { ean: quantidade } }
 let confConcluindo = false;
 let confSemVinculo = [];
+let confPrazo = ''; // filtro da lista pelo prazo de envio: atrasado | hoje | amanha | depois
 
 const hhmm = (t) => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
@@ -23,6 +24,7 @@ async function confAtualizarLista() {
 }
 
 function confKpis() {
+  confPainelPrazos();
   const pend = confLista.filter((p) => p.status === 'pendente');
   const bt = $('#confLimpar');
   if (bt) { bt.hidden = !ehAdmin() || !pend.length; if (!bt.dataset.confirmar) bt.textContent = `Remover ${pend.length} pedido(s) a conferir`; }
@@ -34,15 +36,61 @@ function confKpis() {
     `<div class="kpi"><div class="k">Pedidos travados</div><div class="n${sv ? ' alerta-n' : ''}">${sv}</div><span class="var">${sv ? 'têm anúncio sem vínculo' + (ehAdmin() ? ' (veja abaixo)' : ' (peça ao administrador)') : 'tudo vinculado'}</span></div>`;
 }
 
+// ---------- Prazo de envio ----------
+const diaLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+function confDias() { const h = new Date(); const a = new Date(h); a.setDate(h.getDate() + 1); return { hoje: diaLocal(h), amanha: diaLocal(a) }; }
+function confFaixaPrazo(p, d = confDias()) {
+  const dia = String(p.prazo || '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) return 'sem';
+  return dia < d.hoje ? 'atrasado' : dia === d.hoje ? 'hoje' : dia === d.amanha ? 'amanha' : 'depois';
+}
+const FAIXAS_PRAZO = [['atrasado', 'Atrasados', 'zero'], ['hoje', 'Vencem hoje', 'low'], ['amanha', 'Vencem amanhã', ''], ['depois', 'Depois', '']];
+function confPainelPrazos() {
+  const el = $('#confPrazos');
+  if (!el) return;
+  const d = confDias();
+  const pend = confLista.filter((p) => p.status === 'pendente');
+  if (!pend.length) { el.innerHTML = ''; return; }
+  const grupos = {};
+  pend.forEach((p) => { const f = confFaixaPrazo(p, d); (grupos[f] = grupos[f] || []).push(p); });
+  const porPlat = (ps) => Object.entries(ps.reduce((m, p) => { const n = (p.plataforma || 'Outros').replace(/ shop$/i, ''); m[n] = (m[n] || 0) + 1; return m; }, {})).map(([n, q]) => `${q} ${esc(n)}`).join(' · ');
+  el.innerHTML = `<div class="cpz-cab"><b>Prazo de envio</b><span class="note">Toque para filtrar a lista.</span>` +
+    `<span class="cpz-sep"><span class="note">Lista de separação:</span><button type="button" class="b g mini" data-sep="${d.hoje}">Hoje</button><button type="button" class="b g mini" data-sep="${d.amanha}">Até amanhã</button><button type="button" class="b g mini" data-sep="">Todos</button></span></div>` +
+    '<div class="cpz-lista">' + FAIXAS_PRAZO.map(([f, rot, cls]) => {
+      const ps = grupos[f] || [];
+      return `<button type="button" class="cpz${confPrazo === f ? ' on' : ''}${ps.length && cls ? ' ' + cls : ''}" data-prazo="${f}"${ps.length ? '' : ' disabled'}><span>${rot}</span><b>${ps.length}</b><small>${ps.length ? porPlat(ps) : '—'}</small></button>`;
+    }).join('') + '</div>' + (grupos.sem ? `<p class="note">${grupos.sem.length} pedido(s) sem prazo no arquivo.</p>` : '');
+}
+async function confSeparacao(ate) {
+  const box = $('#confSep');
+  box.hidden = false;
+  box.innerHTML = '<p class="note">Montando a lista…</p>';
+  let r;
+  try { r = await api('GET', '/pedidos/separacao' + (ate ? '?ate=' + ate : '')); } catch (e) { box.innerHTML = `<p class="note">${esc(e.message)}</p>`; return; }
+  const titulo = ate ? `pedidos com prazo até ${ate.split('-').reverse().join('/')}` : 'todos os pedidos a conferir';
+  const faltam = r.itens.filter((i) => i.falta > 0);
+  box.innerHTML = `<div class="sep-cab"><div><h3>Lista de separação</h3><span class="note">${esc(titulo)} · ${r.pedidos} pedido(s) · ${r.unidades} unidade(s) · ordem da prateleira</span></div>` +
+    '<div class="cp-acoes no-print"><button type="button" class="b g mini" data-sep-imprimir>Imprimir</button><button type="button" class="b g mini" data-sep-fechar>Fechar</button></div></div>' +
+    (r.travados ? `<p class="nota-aviso">${r.travados} pedido(s) travados (anúncio sem vínculo) ficaram de fora.</p>` : '') +
+    (faltam.length ? `<p class="nota-aviso">Falta estoque para ${faltam.length} produto(s): veja a coluna "Falta".</p>` : '') +
+    (r.itens.length ? '<div class="tw"><table class="sep-tab"><tr><th class="sep-ok"></th><th>Local</th><th>Produto</th><th class="num">Pegar</th><th class="num">Falta</th></tr>' +
+      r.itens.map((i) => `<tr class="${i.falta ? 'sep-falta' : ''}"><td class="sep-ok"><span class="sep-box"></span></td><td>${esc(i.localizacao || '—')}</td><td><b>${esc(i.nome)}</b><span class="sub">${esc(i.sku || i.ean)} · ${i.pedidos} pedido(s)</span></td>` +
+        `<td class="num"><b>${i.quantidade}</b></td><td class="num">${i.falta ? `<b class="lc-neg">${i.falta}</b>` : ''}</td></tr>`).join('') + '</table></div>'
+      : '<p class="note">Nada para separar nesse período.</p>');
+  box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 function confDesenharLista() {
   marcarGrupo('#confFiltro', confFiltro);
   const q = $('#confBusca').value.trim().toLowerCase();
-  const lista = confLista.filter((p) => p.status === confFiltro && (!q || [p.id, p.rastreio, p.loja, p.plataforma].join(' ').toLowerCase().includes(q)));
+  const d = confDias();
+  const lista = confLista.filter((p) => p.status === confFiltro && (!q || [p.id, p.rastreio, p.loja, p.plataforma].join(' ').toLowerCase().includes(q)) && (confFiltro !== 'pendente' || !confPrazo || confFaixaPrazo(p, d) === confPrazo));
+  const ROT_PRAZO = { atrasado: '<span class="sit zero">atrasado</span>', hoje: '<span class="sit low">vence hoje</span>', amanha: '<span class="note">amanhã</span>' };
   $('#confLista').innerHTML = lista.map((p) => {
     const aberto = confAtual && confAtual.dados.pedido.id === p.id;
     const sit = p.status === 'conferido' ? `<span class="sit ok-t">conferido ${hhmm(p.conferido_em)} · ${esc(p.conferido_por || '')}</span>`
       : p.sem_vinculo ? `<span class="sit zero">${p.sem_vinculo} sem vínculo</span>` : `<span class="note">${p.unidades} un.${p.ignorados ? ' + ' + p.ignorados + ' fora do estoque' : ''}</span>`;
-    return `<button type="button" class="conf-item${aberto ? ' on' : ''}" data-abrir="${esc(p.id)}"><span class="ci-l"><b>${esc(p.loja || p.plataforma)}</b><span>${esc(p.id)}${p.rastreio ? ' · ' + esc(p.rastreio) : ''}</span></span><span class="ci-r">${sit}</span></button>`;
+    return `<button type="button" class="conf-item${aberto ? ' on' : ''}" data-abrir="${esc(p.id)}"><span class="ci-l"><b>${esc(p.loja || p.plataforma)}</b><span>${esc(p.id)}${p.rastreio ? ' · ' + esc(p.rastreio) : ''}</span></span><span class="ci-r">${p.status === 'pendente' && ROT_PRAZO[confFaixaPrazo(p, d)] ? ROT_PRAZO[confFaixaPrazo(p, d)] + ' ' : ''}${sit}</span></button>`;
   }).join('') || `<p class="note">${confFiltro === 'pendente' ? 'Nenhum pedido a conferir. Importe o arquivo de pedidos do UpSeller.' : 'Nenhum pedido conferido nas últimas 24 horas.'}</p>`;
 }
 
@@ -466,3 +514,17 @@ $('#confLimpar').onclick = async () => {
   } catch (err) { fb($('#confImpFb'), esc(err.message), 0, true); }
   finally { bt.disabled = false; }
 };
+
+// Painel de prazos e lista de separação
+$('#confPrazos').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.prazo) { confPrazo = confPrazo === b.dataset.prazo ? '' : b.dataset.prazo; confFiltro = 'pendente'; confPainelPrazos(); confDesenharLista(); return; }
+  if (b.dataset.sep !== undefined) confSeparacao(b.dataset.sep);
+});
+$('#confSep').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.sepFechar !== undefined) { $('#confSep').hidden = true; return; }
+  if (b.dataset.sepImprimir !== undefined) { document.body.classList.add('imprimindo-sep'); window.print(); setTimeout(() => document.body.classList.remove('imprimindo-sep'), 500); }
+});

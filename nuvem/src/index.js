@@ -81,6 +81,7 @@ function rotas(estoque, usuarios, env) {
   r('POST', '/api/pedidos/importar', { perfis: TODOS }, ({ body, usuario }) => pedidos.importar(body.pedidos, usuario.nome));
   r('GET', '/api/pedidos', { perfis: TODOS }, () => pedidos.listar());
   r('GET', '/api/pedidos/sem-vinculo', { perfis: TODOS }, () => pedidos.semVinculo());
+  r('GET', '/api/pedidos/separacao', { perfis: TODOS }, ({ query }) => pedidos.separacao(query.ate || ''));
   r('GET', '/api/pedidos/abrir/:codigo', { perfis: TODOS }, ({ params }) => pedidos.abrir(params.codigo));
   r('POST', '/api/pedidos/concluir', { perfis: TODOS }, ({ body, usuario }) => pedidos.concluir(body.id, body.bipes, usuario.nome));
   r('POST', '/api/pedidos/remover-pendentes', { perfis: ADMIN }, () => pedidos.removerPendentes());

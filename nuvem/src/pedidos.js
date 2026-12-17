@@ -187,6 +187,37 @@ export function criarPedidos(db) {
       });
     },
 
+    // Lista de separação: soma o que precisa sair dos pedidos a conferir (opcional: só os com prazo até `ate`,
+    // AAAA-MM-DD), por produto, com a localização na prateleira. Pedido travado (sem vínculo) fica de fora e é contado.
+    async separacao(ate = '') {
+      ate = texto(ate).slice(0, 10);
+      if (ate && !/^\d{4}-\d{2}-\d{2}$/.test(ate)) throw invalido('Data inválida.');
+      const m = await mapas();
+      const filtro = ate ? " AND (prazo = '' OR substr(prazo, 1, 10) <= ?)" : '';
+      const pedidos = await todos(`SELECT * FROM pedidos WHERE status = 'pendente'${filtro}`, ...(ate ? [ate] : []));
+      const linhas = await todos(`SELECT i.* FROM pedido_itens i JOIN pedidos p ON p.id = i.pedido_id WHERE p.status = 'pendente'${filtro.replace(/prazo/g, 'p.prazo')}`, ...(ate ? [ate] : []));
+      const locais = new Map((await todos('SELECT ean, localizacao FROM produtos')).map((p) => [p.ean, p.localizacao || '']));
+      const porPedido = new Map();
+      linhas.forEach((l) => { if (!porPedido.has(l.pedido_id)) porPedido.set(l.pedido_id, []); porPedido.get(l.pedido_id).push(l); });
+      const soma = new Map();
+      let travados = 0;
+      let usados = 0;
+      for (const p of pedidos) {
+        const mt = montar(p, porPedido.get(p.id) || [], m);
+        if (mt.sem_vinculo.length) { travados += 1; continue; }
+        if (!mt.itens.length) continue;
+        usados += 1;
+        for (const i of mt.itens) {
+          const x = soma.get(i.ean) || { ean: i.ean, sku: i.sku, nome: i.nome, saldo: i.saldo, localizacao: locais.get(i.ean) || '', quantidade: 0, pedidos: 0 };
+          x.quantidade += i.quantidade; x.pedidos += 1;
+          soma.set(i.ean, x);
+        }
+      }
+      const itens = [...soma.values()].map((x) => ({ ...x, falta: Math.max(0, x.quantidade - Math.max(0, x.saldo)) }))
+        .sort((a, b) => (a.localizacao ? 0 : 1) - (b.localizacao ? 0 : 1) || a.localizacao.localeCompare(b.localizacao, 'pt-BR', { numeric: true }) || a.nome.localeCompare(b.nome));
+      return { ate, pedidos: usados, travados, unidades: itens.reduce((s, i) => s + i.quantidade, 0), itens };
+    },
+
     // Abre o pedido pelo código da etiqueta (rastreio) ou pelo número do pedido.
     async abrir(codigo) {
       codigo = texto(codigo);
