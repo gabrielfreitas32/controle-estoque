@@ -280,7 +280,33 @@ export function criarPedidos(db) {
       return { conferidos: c.n, pendentes: pend.length, travados: pend.filter((p) => p.sem_vinculo > 0).length, anuncios_sem_vinculo: (await this.semVinculo()).length };
     },
 
-    listarVinculos: () => todos('SELECT * FROM vinculos ORDER BY chave COLLATE NOCASE'),
+    // Vínculos já feitos, com o nome do anúncio (do último pedido importado com esse SKU) e o que ele vira no estoque.
+    async listarVinculos() {
+      const [vinc, m, anuncios] = await Promise.all([
+        todos('SELECT * FROM vinculos ORDER BY criado_em DESC'),
+        mapas(),
+        todos('SELECT sku, variacao, anuncio FROM pedido_itens GROUP BY sku, variacao'),
+      ]);
+      const nomeAnuncio = new Map();
+      for (const a of anuncios) {
+        const k1 = chaveVinculo(a.sku, a.variacao).toLowerCase();
+        if (!nomeAnuncio.has(k1)) nomeAnuncio.set(k1, a.anuncio);
+        const k2 = String(a.sku).toLowerCase();
+        if (!nomeAnuncio.has(k2)) nomeAnuncio.set(k2, a.anuncio);
+      }
+      return vinc.map((v) => {
+        const [sku, ...resto] = v.chave.split('|');
+        let alvo_nome = '';
+        let itens = [];
+        if (v.tipo === 'produto') alvo_nome = m.porEan.get(v.alvo)?.nome || v.alvo;
+        if (v.tipo === 'kit') {
+          const k = m.kit.get(String(v.alvo).toUpperCase());
+          alvo_nome = k ? k.nome : v.alvo;
+          itens = k ? k.itens.map((i) => ({ nome: m.porEan.get(i.produto_ean)?.nome || i.produto_ean, quantidade: i.quantidade })) : [];
+        }
+        return { ...v, sku, variacao: resto.join('|'), anuncio: nomeAnuncio.get(v.chave.toLowerCase()) || '', alvo_nome, itens };
+      });
+    },
 
     // Ensina ao sistema o que um SKU de anúncio é. "so_variacao" separa variações com o mesmo SKU (ex.: aromas).
     async vincular({ sku, variacao, so_variacao: soVariacao, tipo, alvo, quantidade }, usuario, agora = Date.now()) {

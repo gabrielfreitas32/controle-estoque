@@ -354,7 +354,37 @@ $('#confDecantes').addEventListener('click', async (e) => {
   await confAtualizarLista();
 });
 
+// ---------- Vínculos já feitos (revisar e desfazer) ----------
+let confFeitos = [];
+async function confCarregarFeitos() {
+  try { confFeitos = await api('GET', '/vinculos'); } catch (e) { return; }
+  $('#confFeitos').hidden = !confFeitos.length;
+  $('#confFeitosN').textContent = `(${confFeitos.length})`;
+  confDesenharFeitos();
+}
+function confDesenharFeitos() {
+  const q = confNorm($('#confFeitosBusca').value.trim());
+  const lista = confFeitos.filter((v) => !q || confNorm([v.sku, v.variacao, v.anuncio, v.alvo_nome].join(' ')).includes(q));
+  const vira = (v) => v.tipo === 'ignorar' ? '<span class="note">Não controlar (não mexe no estoque)</span>'
+    : v.tipo === 'kit' ? `<b>Kit: ${esc(v.alvo_nome)}</b>${v.quantidade > 1 ? ` <span class="sit low">×${v.quantidade} por anúncio</span>` : ''}<span class="sub">${v.itens.map((i) => `${i.quantidade}× ${esc(i.nome)}`).join(' + ')}</span>`
+      : `<b>${esc(v.alvo_nome)}</b>${v.quantidade > 1 ? ` <span class="sit low">×${v.quantidade} por anúncio</span>` : ''}`;
+  $('#confFeitosTab').innerHTML = '<tr><th>Anúncio</th><th>Vira no estoque</th><th class="m-oculta">Feito por</th><th></th></tr>' +
+    (lista.map((v) => `<tr><td><span class="p">${esc(v.sku)}${v.variacao ? ' · ' + esc(v.variacao) : ''}</span><span class="sub">${esc((v.anuncio || '(anúncio sem pedido importado)').slice(0, 90))}</span></td>` +
+      `<td>${vira(v)}</td><td class="m-oculta"><span class="sub">${esc(v.criado_por || '')} · ${new Date(v.criado_em).toLocaleDateString('pt-BR')}</span></td>` +
+      `<td><button type="button" class="b g mini" data-desfazer="${esc(v.chave)}">Desfazer</button></td></tr>`).join('') || '<tr><td colspan="4" class="note">Nada encontrado.</td></tr>');
+}
+$('#confFeitosBusca').oninput = confDesenharFeitos;
+$('#confFeitosTab').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-desfazer]');
+  if (!b) return;
+  if (!b.dataset.confirmar) { b.dataset.confirmar = '1'; b.textContent = 'Confirmar?'; b.classList.add('perigo'); setTimeout(() => { if (b.isConnected) { delete b.dataset.confirmar; b.textContent = 'Desfazer'; b.classList.remove('perigo'); } }, 4000); return; }
+  b.disabled = true;
+  try { await api('POST', '/vinculos/excluir', { chave: b.dataset.desfazer }); } catch (err) { b.disabled = false; b.textContent = err.message; return; }
+  await confCarregarFeitos(); await confVinculos(); await confAtualizarLista();
+});
+
 async function confVinculos() {
+  confCarregarFeitos();
   try { confSemVinculo = await api('GET', '/pedidos/sem-vinculo'); } catch (e) { return; }
   $('#confVinc').hidden = !confSemVinculo.length;
   if (!confSemVinculo.length) return;
