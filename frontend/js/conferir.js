@@ -247,29 +247,77 @@ const tokens = (t) => new Set(confNorm(t).split(/[^a-z0-9]+/).filter((w) => w.le
 const KIT_VAZIAS = new Set(['kit', 'com', 'para', 'ciclo', 'granado', 'phebo', 'eudora', 'siage', 'original', 'padrao', 'unidade', 'unidades', 'lata']);
 const kitTokens = (t) => new Set(confNorm(t).replace(/bodysplash/g, 'body splash').replace(/(\d+)\s*(ml|g)\b/g, '$1$2').split(/[^a-z0-9]+/)
   .filter((w) => (w.length >= 3 || /\d/.test(w)) && !KIT_VAZIAS.has(w)));
+// Regras que impedem sugestão errada (melhor não sugerir do que sugerir o produto errado):
+// - tipo: óleo não vira máscara, vela não vira body splash;
+// - tamanho: se os dois dizem o tamanho (100ml × 50ml), tem de bater;
+// - quantidade do kit: "Kit 2" não vira kit de 5 itens.
+const TIPOS = ['shampoo', 'condicionador', 'mascara', 'oleo', 'leave', 'creme', 'perfume', 'splash', 'bodysplash', 'hidratante', 'locao', 'sabonete', 'vela', 'balm', 'spray', 'proteina', 'esfoliante', 'refil', 'difusor', 'base', 'gel'];
+const tipoDe = (t) => { const ws = confNorm(t).split(/[^a-z0-9]+/); const w = ws.find((x) => TIPOS.includes(x)); return w === 'bodysplash' ? 'splash' : w || ''; };
+const tamanhos = (t) => new Set((confNorm(t).match(/\d+(?:[.,]\d+)?\s?(?:ml|g|kg|l)\b/g) || []).map((x) => x.replace(/\s/g, '').replace(',', '.')));
+const qtdKit = (t) => { const n = confNorm(t); const m = n.match(/\bkit\s*(?:com\s*)?(\d{1,2})\b/) || n.match(/\b(\d{1,2})\s*(?:itens|pecas|produtos|unidades)\b/); return m ? Number(m[1]) : 0; };
+const conflita = (a, b) => {
+  const ta = tipoDe(a); const tb = tipoDe(b);
+  if (ta && tb && ta !== tb) return true;
+  const sa = tamanhos(a); const sb = tamanhos(b);
+  if (sa.size && sb.size && ![...sb].some((x) => sa.has(x))) return true;
+  const qa = qtdKit(a); const qb = qtdKit(b);
+  return qa && qb && qa !== qb;
+};
+
+let confIdf = null;
+function confRaridade() {
+  const nomes = [...new Set([...Object.values(S.products).map((p) => p.name), ...Object.values(S.kits).map((k) => k.name)])];
+  if (confIdf && confIdf.n === nomes.length) return confIdf;
+  const df = new Map();
+  nomes.forEach((n) => { tokens(n).forEach((w) => df.set(w, (df.get(w) || 0) + 1)); kitTokens(n).forEach((w) => { if (!df.has('k:' + w)) df.set('k:' + w, 0); df.set('k:' + w, df.get('k:' + w) + 1); }); });
+  confIdf = { n: nomes.length, df };
+  return confIdf;
+}
+
+// Anúncio de kit: sugere o kit cadastrado só quando todas as palavras e todos os tamanhos do nome do kit aparecem no anúncio.
 function confSugerirKit(l) {
-  const ta = kitTokens(l.anuncio + ' ' + l.variacao);
-  const notas = Object.values(S.kits).map((k) => {
+  const { df } = confRaridade();
+  const texto = l.anuncio + ' ' + l.variacao;
+  const ta = kitTokens(texto);
+  const tamA = tamanhos(texto);
+  const notas = [];
+  for (const k of Object.values(S.kits)) {
     const tk = kitTokens(k.name);
-    let n = 0; let fora = 0;
-    tk.forEach((w) => { if (ta.has(w)) n += 1; else fora += 1; });
-    return { k, n, s: n - fora / 2 };
-  }).sort((a, b) => b.s - a.s);
+    if ([...tamanhos(k.name)].some((x) => !tamA.has(x))) continue;
+    if ([...tk].some((w) => !/\d/.test(w) && !ta.has(w))) continue;
+    const qa = qtdKit(texto); const qk = qtdKit(k.name);
+    if (qa && qk && qa !== qk) continue;
+    let n = 0; let s = 0;
+    tk.forEach((w) => { if (ta.has(w)) { n += 1; s += 1 / (df.get('k:' + w) || 1); } });
+    if (n >= 2) notas.push({ k, s });
+  }
+  notas.sort((a, b) => b.s - a.s);
   const [m, seg] = notas;
-  if (!m || m.n < 3 || (seg && seg.s >= m.s)) return null;
+  if (!m || (seg && m.s - seg.s < 0.2)) return null;
   return { kit: true, name: m.k.name, ean: m.k.code };
 }
+
+// Sugestão pelo nome: palavra rara vale mais (ex.: "raposete" só aparece num produto, "bond" aparece em vários).
+// A variação do anúncio (ex.: "Lavanda - 100ml") manda: se ela cita algo que só alguns produtos têm, só eles concorrem.
 function confSugerir(l) {
-  if (/^\s*kit\b/i.test(l.anuncio) || /\s\+\s/.test(l.anuncio)) return confSugerirKit(l);
+  const ehKit = /^\s*kit\b/i.test(l.anuncio) || /\s\+\s/.test(l.anuncio);
+  if (ehKit) { const k = confSugerirKit(l); if (k) return k; }
+  const { df } = confRaridade();
+  const texto = l.anuncio + ' ' + l.variacao;
   const ta = tokens(l.anuncio);
   const tv = tokens(l.variacao);
-  const notas = Object.values(S.products).map((p) => {
-    let s = 0; let n = 0;
-    tokens(p.name).forEach((w) => { if (tv.has(w)) { s += 2; n += 1; } else if (ta.has(w)) { s += 1; n += 1; } });
-    return { p, s, n };
+  let cands = Object.values(S.products).filter((p) => ehKit === /^\s*kit\b/i.test(p.name) && !conflita(texto, p.name));
+  if (tv.size) { const comVar = cands.filter((p) => [...tokens(p.name)].some((w) => tv.has(w))); if (comVar.length) cands = comVar; }
+  const notas = cands.map((p) => {
+    let s = 0; let fora = 0;
+    tokens(p.name).forEach((w) => {
+      const peso = 1 / (df.get(w) || 1);
+      if (tv.has(w)) s += 2 * peso; else if (ta.has(w)) s += peso; else fora += peso;
+    });
+    return { p, s: s - fora * 0.25 };
   }).sort((a, b) => b.s - a.s);
   const [m, seg] = notas;
-  if (!m || m.n < 2 || m.s < 3 || (seg && seg.s >= m.s)) return null;
+  if (!m || m.s < 0.45 || (seg && m.s - seg.s < 0.2)) return null;
   return m.p;
 }
 const rotuloAlvo = (p) => (p.kit ? `Kit: ${p.name} · ${p.ean}` : `${p.name} · ${p.ean}`);
