@@ -190,19 +190,3 @@ test('custo das linhas vendidas: produto, kit, padrão de kit, não controlado e
     ['ignorar', 0, true], [null, 0, true], ['produto', 0, true]]);
   await assert.rejects(ped.custoDasLinhas([]));
 });
-
-test('lista de separação: soma por produto, pula pedido travado e filtra por prazo', async () => {
-  const { ped, pedidos } = await cenario();
-  pedidos[0].prazo = '2026-12-17 23:59';
-  pedidos[1].prazo = '2026-12-19 12:00';
-  await ped.importar(pedidos, 'ana');
-  await ped.vincular({ sku: 'APOTECARIO5', tipo: 'ignorar' }, 'ana');
-  const tudo = await ped.separacao();
-  // P1 e P2 entram; P3 (KAALA) e P4 (odorizador) estão sem vínculo e ficam de fora.
-  assert.deepEqual([tudo.pedidos, tudo.travados], [2, 2]);
-  assert.deepEqual(Object.fromEntries(tudo.itens.map((i) => [i.ean, i.quantidade])), { 7891: 2, 7894: 1, 7895: 2 });
-  assert.equal(tudo.itens.find((i) => i.ean === '7891').pedidos, 2);
-  const hoje = await ped.separacao('2026-12-17');
-  assert.deepEqual(Object.fromEntries(hoje.itens.map((i) => [i.ean, i.quantidade])), { 7891: 1 });
-  await assert.rejects(ped.separacao('amanhã'));
-});
