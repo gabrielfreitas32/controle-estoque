@@ -842,3 +842,4 @@ button.b.perigo{color:var(--err);border-color:var(--err)}
 .cpz.zero b{color:var(--err)}.cpz.low b{color:var(--warn)}.cpz.on{outline:2px solid var(--pri,#6366f1);outline-offset:-1px}
 .cpz:disabled{opacity:.55;cursor:default}
 @media (max-width:760px){.cpz-lista{grid-template-columns:repeat(2,1fr)}}
+.cv-trocar{background:none;border:0;padding:0;color:var(--pri,#6366f1);font:inherit;text-decoration:underline;cursor:pointer}

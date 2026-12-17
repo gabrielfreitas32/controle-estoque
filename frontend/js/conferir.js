@@ -369,7 +369,7 @@ async function confVinculos() {
       return `<tr data-i="${i}"><td><span class="p">${esc(l.sku || '(sem SKU)')}${l.variacao ? ' · ' + esc(l.variacao) : ''}</span><span class="sub">${esc(l.anuncio.slice(0, 90))}</span>` +
         (l.variacao ? `<label class="cv-var"><input type="checkbox" data-so ${varias[l.sku] > 1 ? 'checked' : ''}> vale só para a variação "${esc(l.variacao)}"</label>` : '') + '</td>' +
         `<td class="num">${l.pedidos}</td>` +
-        `<td><input list="dlAlvos" data-alvo placeholder="Digite o nome ou o EAN" value="${sug ? esc(rotuloAlvo(sug)) : ''}" class="${sug ? 'sugestao' : ''}" title="${sug ? 'Sugestão pelo nome: confira antes de vincular' : ''}">${sug ? '<span class="sub cv-sug">sugestão pelo nome, confira</span>' : ''}</td>` +
+        `<td><input list="dlAlvos" data-alvo placeholder="Digite o nome ou o EAN" value="${sug ? esc(rotuloAlvo(sug)) : ''}" class="${sug ? 'sugestao' : ''}" title="${sug ? 'Sugestão pelo nome: confira antes de vincular' : ''}">${sug ? '<span class="sub cv-sug">sugestão pelo nome, confira · <button type="button" class="cv-trocar" data-trocar>trocar</button></span>' : ''}</td>` +
         `<td class="num"><input type="number" min="1" max="100" value="1" title="Quantas unidades desse produto saem por anúncio vendido (ex.: anúncio de 2 unidades = 2)" data-q class="cv-q"></td>` +
         `<td class="cv-acoes"><button class="b mini" type="button" data-vincular>Vincular</button><button class="b g mini" type="button" data-montar>Montar kit</button><button class="b g mini" type="button" data-ignorar>Não controlar</button></td></tr>`;
     }).join('');
@@ -439,7 +439,20 @@ function abrirMontarKit(tr, l) {
   });
 }
 
+// Campo com sugestão: ao clicar, o texto fica selecionado (digitar já substitui) e a lista mostra todos os produtos.
+let confSelecionar = null;
+$('#confVincTab').addEventListener('focusin', (e) => {
+  const i = e.target.closest('[data-alvo].sugestao');
+  if (i) { i.select(); confSelecionar = i; }
+});
+// O clique que deu foco não pode desfazer a seleção (o navegador põe o cursor onde clicou).
+$('#confVincTab').addEventListener('mouseup', (e) => {
+  if (confSelecionar && e.target === confSelecionar) { e.preventDefault(); confSelecionar.select(); }
+  confSelecionar = null;
+});
 $('#confVincTab').addEventListener('click', async (e) => {
+  const tr0 = e.target.closest('[data-trocar]');
+  if (tr0) { const i = tr0.closest('tr').querySelector('[data-alvo]'); i.value = ''; i.classList.remove('sugestao'); tr0.closest('.cv-sug').remove(); i.focus(); return; }
   const mk = e.target.closest('[data-montar]');
   if (mk) { const t = mk.closest('tr'); abrirMontarKit(t, confSemVinculo[Number(t.dataset.i)]); return; }
   const b = e.target.closest('[data-vincular],[data-ignorar]');
