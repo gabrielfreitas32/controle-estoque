@@ -106,7 +106,7 @@
     if (document.querySelector('#prImposto')) { $('#prPeso').innerHTML = pesos(a.peso); preencher(); mostrarMeta(); }
   }
   // A tela Lucro usa as mesmas taxas e os mesmos ajustes (imposto, insumos, Mercado Livre, frete do TikTok).
-  window.precosCalc = { taxas, afiliado, config: () => a, carregar: () => carregarTaxas() };
+  window.precosCalc = { taxas, afiliado, faixas, lucroEm, precoMinimo, config: () => a, carregar: () => carregarTaxas() };
   const pesos = (sel) => T.mlEnvio.map(([n], i) => `<option value="${i}"${i === sel ? ' selected' : ''}>${n}</option>`).join('');
   const num = (id, rot) => `<div><label for="${id}">${rot}</label><input id="${id}" inputmode="decimal" autocomplete="off"></div>`;
 

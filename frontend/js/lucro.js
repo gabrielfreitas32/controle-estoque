@@ -134,6 +134,61 @@
     return `Usando os ajustes da tela Preços: imposto ${String(a.imposto).replace('.', ',')}%, insumos ${reais(Math.round(a.insumos * 100))} por pedido, Mercado Livre ${ml}, frete do TikTok ${a.ttFrete ? 'sim' : 'não'}, afiliado do TikTok ${String(a.ttAfiliado || 0).replace('.', ',')}% (nas taxas estimadas). Para mudar, ajuste em Preços e abra o arquivo de novo.`;
   }
 
+  // ---------- Revisão de preços ----------
+  // Para cada anúncio e preço praticado: lucro por unidade, se bate a meta de lucro e se existe um preço MENOR
+  // que dá o mesmo lucro ou mais (zona em que a taxa da plataforma dá um salto, ex.: Shopee de R$ 80 a ~R$ 100).
+  let soProblemas = true;
+  function revisao() {
+    const calc = window.precosCalc;
+    const a = calc.config();
+    const g = new Map();
+    for (const p of dados.validos) for (const l of p.linhas) {
+      if (!p.canal || !l.preco || l.semCusto) continue;
+      const ch = `${p.canal}|${l.sku}|${l.variacao}|${l.preco}`;
+      const x = g.get(ch) || { canal: p.canal, sku: l.sku, anuncio: l.anuncio, variacao: l.variacao, preco: l.preco, un: 0, custo: 0, lojas: new Set(), ean: l.produtos[0] && l.produtos[0].ean };
+      x.un += l.quantidade; x.custo = Math.round(l.custo / l.quantidade); x.lojas.add(p.loja);
+      g.set(ch, x);
+    }
+    const ordem = { prejuizo: 0, meta: 1, zona: 2, ok: 3 };
+    return [...g.values()].map((x) => {
+      const peso = (x.ean && a.pesos[x.ean]) ?? a.peso;
+      const lucro = calc.lucroEm(x.canal, x.preco, x.custo, a, peso);
+      const alvo = Math.round((x.custo * a.lucro) / 100);
+      const min = calc.precoMinimo(x.canal, x.custo, a, peso);
+      // Menor preço abaixo do atual (no topo de uma faixa de taxa) que lucra pelo menos o mesmo.
+      let menor = null;
+      for (const f of calc.faixas(x.canal, a, peso)) {
+        if (f.ate >= x.preco) break;
+        if (calc.lucroEm(x.canal, f.ate, x.custo, a, peso) >= lucro) menor = f.ate;
+      }
+      let st = 'ok';
+      let dica = 'Preço bom.';
+      if (lucro < 0) { st = 'prejuizo'; dica = min ? `Para ter ${String(a.lucro).replace('.', ',')}% de lucro, venda por ${reais(min.min)} ou mais.` : 'Nem com preço maior dá lucro nesta plataforma.'; }
+      else if (lucro < alvo) { st = 'meta'; dica = min ? `Para chegar a ${String(a.lucro).replace('.', ',')}% de lucro, venda por ${reais(min.min)} ou mais.` : 'Lucro abaixo da meta.'; }
+      if (st !== 'prejuizo' && menor !== null) {
+        const lm = reais(calc.lucroEm(x.canal, menor, x.custo, a, peso));
+        if (st === 'ok') { st = 'zona'; dica = `Baixe para ${reais(menor)}: a taxa da plataforma cai e o lucro fica ${lm}, igual ou maior, com preço menor para o cliente.`; }
+        else dica += ` Ou baixe para ${reais(menor)}, onde a taxa é menor: o lucro fica ${lm}.`;
+      }
+      if (st === 'meta' && min && menor === null && min.evitar.some(([i, f]) => x.preco >= i && x.preco <= f)) dica += ' Este preço está numa faixa em que vender mais caro dá menos lucro.';
+      return { ...x, lucro, alvo, min, menor, st, dica, ordem: ordem[st] };
+    }).sort((p, q) => p.ordem - q.ordem || p.lucro - q.lucro);
+  }
+  const ROT_ST = { prejuizo: ['Prejuízo', 'lc-neg'], meta: ['Abaixo da meta', 'lc-alerta'], zona: ['Pode baixar', 'lc-alerta'], ok: ['OK', 'lc-ok'] };
+  function tabelaRevisao() {
+    const lista = revisao();
+    const conta = (st) => lista.filter((x) => x.st === st).length;
+    dados.revisao = lista;
+    const mostra = soProblemas ? lista.filter((x) => x.st !== 'ok') : lista;
+    return `<tr><td colspan="5" class="lc-revtopo"><span><b class="lc-neg">${conta('prejuizo')}</b> com prejuízo · <b>${conta('meta')}</b> abaixo da meta · <b>${conta('zona')}</b> podem baixar o preço sem perder lucro · ${conta('ok')} ok</span>` +
+      `<label class="so-alerta"><input type="checkbox" id="lcSoProb"${soProblemas ? ' checked' : ''}> Só os que precisam de ajuste</label></td></tr>` +
+      '<tr><th>Anúncio</th><th class="num">Preço</th><th class="num">Lucro por unidade</th><th>O que fazer</th><th class="num m-oculta">Vendidos</th></tr>' +
+      (mostra.map((x) => `<tr><td><span class="p">${esc(x.anuncio || x.sku)}</span><span class="sub">${esc(NOME_CANAL[x.canal])} · ${[...x.lojas].map(esc).join(', ')} · ${esc(x.sku)}${x.variacao ? ' · ' + esc(x.variacao) : ''}</span></td>` +
+        `<td class="num">${reais(x.preco)}</td><td class="num ${x.lucro < 0 ? 'lc-neg' : ''}"><b>${reais(x.lucro)}</b><span class="sub">meta ${reais(x.alvo)}</span></td>` +
+        `<td><span class="lc-st ${ROT_ST[x.st][1]}">${ROT_ST[x.st][0]}</span><span class="sub">${esc(x.dica)}</span></td><td class="num m-oculta">${x.un}</td></tr>`).join('') ||
+        '<tr><td colspan="5" class="note">Nenhum anúncio precisa de ajuste nesta planilha.</td></tr>');
+  }
+
   function desenhar() {
     if (!dados) { $('#lcArea').innerHTML = ''; return; }
     const r = dados.resumo;
@@ -159,6 +214,8 @@
       corpo = '<tr><th>Anúncio</th><th class="num">Vendidos</th><th class="num m-oculta">Receita</th><th class="num">Lucro</th><th class="num">Margem</th></tr>' +
         lista.map((x) => `<tr><td><span class="p">${esc(x.anuncio || x.sku)}</span><span class="sub">${esc(x.sku)}${x.variacao ? ' · ' + esc(x.variacao) : ''} · ${[...x.canais].map(esc).join(', ')}${x.prej ? ` · <span class="lc-neg">${x.prej} venda(s) com prejuízo</span>` : ''}</span></td>` +
           `<td class="num">${x.un}</td><td class="num m-oculta">${reais(x.receita)}</td><td class="num ${x.lucro < 0 ? 'lc-neg' : ''}"><b>${reais(x.lucro)}</b></td><td class="num ${x.lucro < 0 ? 'lc-neg' : ''}">${fmtPct(pct(x.lucro, x.receita))}</td></tr>`).join('');
+    } else if (vista === 'precos') {
+      corpo = tabelaRevisao();
     } else {
       const g = new Map();
       for (const p of dados.validos) {
@@ -182,7 +239,7 @@
       `${kpi('Margem', fmtPct(pct(r.lucro, r.receita)))}${kpi('Com prejuízo', r.prejuizo, r.prejuizo ? 'veja no topo da lista' : '', r.prejuizo ? 'neg' : '')}</div>` +
       `<p class="note lc-cfg">${esc(configTexto(dados.config))}${dados.cancelados ? ` ${dados.cancelados} pedido(s) cancelado(s) ou devolvido(s) ficaram de fora.` : ''}</p>` +
       (r.incompletos ? `<p class="nota-aviso">${r.incompletos} pedido(s) ficaram fora dos totais porque têm item sem custo. Resolva abaixo e abra o arquivo de novo.</p>` : '') +
-      `<div class="lc-vista"><div class="periodos" role="group" aria-label="Ver por">${[['pedidos', 'Pedidos'], ['anuncios', 'Anúncios'], ['lojas', 'Lojas']].map(([v, n]) => `<button type="button" data-v="${v}" class="${vista === v ? 'on' : ''}">${n}</button>`).join('')}</div>` +
+      `<div class="lc-vista"><div class="periodos" role="group" aria-label="Ver por">${[['pedidos', 'Pedidos'], ['anuncios', 'Anúncios'], ['lojas', 'Lojas'], ['precos', 'Revisar preços']].map(([v, n]) => `<button type="button" data-v="${v}" class="${vista === v ? 'on' : ''}">${n}</button>`).join('')}</div>` +
       `<button class="b g mini" type="button" id="lcCsv">Baixar .csv</button></div>` +
       `<div class="tw log"><table id="lcTab">${corpo || '<tr><td class="note">Nada para mostrar.</td></tr>'}</table></div>` +
       (semCusto.size ? `<div class="card zer-bloco kits"><div class="zer-cab"><h3>Itens sem custo</h3><span class="zer-n">${semCusto.size}</span></div>` +
@@ -191,16 +248,25 @@
   }
 
   function baixarCsv() {
+    if (vista === 'precos' && dados.revisao) {
+      const n = (c) => (c / 100).toFixed(2).replace('.', ',');
+      const ls = [['Plataforma', 'Lojas', 'SKU', 'Anúncio', 'Variação', 'Preço', 'Custo', 'Lucro por unidade', 'Meta', 'Situação', 'Preço mínimo', 'Pode baixar para', 'O que fazer']];
+      for (const x of dados.revisao) ls.push([NOME_CANAL[x.canal], [...x.lojas].join(', '), x.sku, x.anuncio, x.variacao, n(x.preco), n(x.custo), n(x.lucro), n(x.alvo), ROT_ST[x.st][0], x.min ? n(x.min.min) : '', x.menor !== null ? n(x.menor) : '', x.dica]);
+      return salvarCsv(ls, 'revisao-de-precos');
+    }
     const linhas = [['Pedido', 'Data', 'Plataforma', 'Loja', 'Receita', 'Taxas', 'Taxa', 'Imposto', 'Insumos', 'Custo', 'Lucro', 'Margem %', 'Itens']];
     const n = (c) => (c / 100).toFixed(2).replace('.', ',');
     for (const p of dados.pedidos) {
       linhas.push([p.id, p.data, NOME_CANAL[p.canal] || p.plataforma, p.loja, n(p.receita), n(p.taxas), p.taxaReal ? 'real' : 'estimada', n(p.imposto), n(p.insumos),
         p.incompleto ? '' : n(p.custo), p.incompleto ? '' : n(p.lucro), p.incompleto ? '' : String(p.margem).replace('.', ','), p.linhas.map((l) => `${l.quantidade}x ${l.sku}`).join(' + ')]);
     }
+    salvarCsv(linhas, 'lucro-por-pedido');
+  }
+  function salvarCsv(linhas, nome) {
     const csv = '﻿' + linhas.map((l) => l.map((c) => `"${String(c ?? '').replace(/"/g, '""')}"`).join(';')).join('\r\n');
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     const el = document.createElement('a');
-    el.href = url; el.download = `lucro-por-pedido-${new Date().toISOString().slice(0, 10)}.csv`;
+    el.href = url; el.download = `${nome}-${new Date().toISOString().slice(0, 10)}.csv`;
     document.body.appendChild(el); el.click(); el.remove();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   }
@@ -225,6 +291,7 @@
     } catch (err) { dados = null; desenhar(); fb(fbEl, esc(err.message), 0, true); }
   };
 
+  $('#lcArea').addEventListener('change', (e) => { if (e.target.id === 'lcSoProb') { soProblemas = e.target.checked; desenhar(); } });
   $('#lcArea').addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
