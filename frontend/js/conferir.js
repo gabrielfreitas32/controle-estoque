@@ -442,7 +442,7 @@ function abrirMontarKit(tr, l) {
 // Campo com sugestão: ao clicar, o texto fica selecionado (digitar já substitui) e a lista mostra todos os produtos.
 let confSelecionar = null;
 $('#confVincTab').addEventListener('focusin', (e) => {
-  const i = e.target.closest('[data-alvo].sugestao');
+  const i = e.target.closest('[data-alvo].sugestao, [data-kp].sugestao');
   if (i) { i.select(); confSelecionar = i; }
 });
 // O clique que deu foco não pode desfazer a seleção (o navegador põe o cursor onde clicou).
