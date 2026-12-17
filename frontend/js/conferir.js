@@ -391,13 +391,11 @@ async function confVinculos() {
   confDesenharDecantes();
   $('#dlAlvos').innerHTML = Object.values(S.products).sort((a, b) => a.name.localeCompare(b.name)).map((p) => `<option value="${esc(rotuloAlvo(p))}">`).join('') +
     Object.values(S.kits).map((k) => `<option value="${esc('Kit: ' + k.name + ' · ' + k.code)}">`).join('');
-  const varias = {};
-  confSemVinculo.forEach((l) => { varias[l.sku] = (varias[l.sku] || 0) + 1; });
   $('#confVincTab').innerHTML = '<tr><th>Anúncio</th><th class="num">Pedidos</th><th>É qual produto ou kit do estoque?</th><th class="num">Un. por anúncio</th><th></th></tr>' +
     confSemVinculo.map((l, i) => {
       const sug = confSugerir(l);
       return `<tr data-i="${i}"><td><span class="p">${esc(l.sku || '(sem SKU)')}${l.variacao ? ' · ' + esc(l.variacao) : ''}</span><span class="sub">${esc(l.anuncio.slice(0, 90))}</span>` +
-        (l.variacao ? `<label class="cv-var"><input type="checkbox" data-so ${varias[l.sku] > 1 ? 'checked' : ''}> vale só para a variação "${esc(l.variacao)}"</label>` : '') + '</td>' +
+        (l.variacao ? `<label class="cv-var"><input type="checkbox" data-so checked> vale só para a variação "${esc(l.variacao)}"</label>` : '') + '</td>' +
         `<td class="num">${l.pedidos}</td>` +
         `<td><input list="dlAlvos" data-alvo placeholder="Digite o nome ou o EAN" value="${sug ? esc(rotuloAlvo(sug)) : ''}" class="${sug ? 'sugestao' : ''}" title="${sug ? 'Sugestão pelo nome: confira antes de vincular' : ''}">${sug ? '<span class="sub cv-sug">sugestão pelo nome, confira · <button type="button" class="cv-trocar" data-trocar>trocar</button></span>' : ''}</td>` +
         `<td class="num"><input type="number" min="1" max="100" value="1" title="Quantas unidades desse produto saem por anúncio vendido (ex.: anúncio de 2 unidades = 2)" data-q class="cv-q"></td>` +
