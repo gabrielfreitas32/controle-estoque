@@ -1,6 +1,6 @@
 {
-  "name": "Controle de Estoque",
-  "short_name": "Estoque",
+  "name": "VM Fragrâncias · Estoque",
+  "short_name": "VM Estoque",
   "description": "Bipagem de entrada e saída, estoque, kits e inventário.",
   "lang": "pt-BR",
   "start_url": "./",

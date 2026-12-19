@@ -68,7 +68,7 @@ async function avisoDoDia(forcar = false) {
     }).join('') + '</ul>' + (repor.length > 8 ? `<p class="note">E mais ${repor.length - 8} na tela Reposição.</p>` : '');
   }
   avisoTexto = avisoTextoPorFornecedor(acabando, zer, repor, porEan, hoje);
-  $('#avTopo').textContent = `Bom dia, ${usuario.nome}. Antes de começar:`;
+  $('#avTopo').textContent = `${saudacao()}, ${usuario.nome}. Antes de começar:`;
   $('#avCorpo').innerHTML = html;
   const dlg = $('#dAviso');
   if (!dlg.open) dlg.showModal();

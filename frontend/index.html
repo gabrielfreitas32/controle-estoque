@@ -9,10 +9,11 @@
 <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Estoque">
+<meta name="apple-mobile-web-app-title" content="VM Estoque">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Controle de Estoque</title>
+<title>VM Fragrâncias · Estoque</title>
+<link rel="icon" type="image/png" href="icones/favicon-64.png">
 <link rel="stylesheet" href="css/fonte.css">
 <link rel="stylesheet" href="css/style.css">
 </head>
@@ -21,9 +22,16 @@
 <!-- Tela de login -->
 <section id="login" class="login" hidden>
   <div class="marca">
-    <img class="logo-app" src="icones/icone-192.png" alt="" width="56" height="56">
-    <h1>Controle de Estoque</h1>
-    <p>Bipe a entrada e a saída, acompanhe o saldo e o valor do estoque e feche o inventário sem planilha.</p>
+    <img class="logo-loja" src="icones/vm-logo-256.png" alt="VM Fragrâncias" width="132" height="132">
+    <p class="kicker">Sistema da loja</p>
+    <h1>VM Fragrâncias</h1>
+    <p>Estoque, pedidos e preços das três lojas num lugar só.</p>
+    <ul class="destaques">
+      <li><svg class="ic" aria-hidden="true"><use href="#i-conferir"/></svg><span><b>Conferência de pedidos</b>Shopee, Mercado Livre e TikTok bipados no pacote, sem produto trocado.</span></li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-zer"/></svg><span><b>Aviso do que está acabando</b>Mais vendidos e zerados antes de vender o que não tem.</span></li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-repor"/></svg><span><b>Reposição por fornecedor</b>Quanto comprar de cada um, com o que já está a caminho.</span></li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-relatorio"/></svg><span><b>Preço e lucro</b>Taxas de cada plataforma já na conta.</span></li>
+    </ul>
   </div>
   <form id="lForm" class="painel">
     <h2>Entrar</h2>
@@ -53,21 +61,23 @@
   <symbol id="i-relatorio" viewBox="0 0 24 24"><path d="M6.5 3.5h8l3 3v14h-11z"/><path d="M9.5 16.5v-3m3 3v-6m3 6v-4.5"/></symbol>
   <symbol id="i-nota" viewBox="0 0 24 24"><path d="M6.5 3.5h11v17l-2.2-1.4-2 1.4-2-1.4-2 1.4-2.8-1.4z"/><path d="M9.5 8.5h5m-5 3.5h5"/></symbol>
   <symbol id="i-zer" viewBox="0 0 24 24"><path d="M12 3.6 2.8 19.4h18.4z"/><path d="M12 9.6v4.6m0 2.6v.2"/></symbol>
+  <symbol id="i-inicio" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-5.5H9v5.5H5.5A1.5 1.5 0 0 1 4 19z"/></symbol>
   <symbol id="i-sair" viewBox="0 0 24 24"><path d="M14 4h3.5A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5H14M10 16l-4-4 4-4M6.5 12H15"/></symbol>
 </svg>
 
 <!-- Aplicação (visível após o login): menu lateral no computador, barra de abas embaixo no celular -->
 <div id="app" class="app" hidden>
 <aside class="lateral">
-  <div class="id"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="gLogo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6366f1"/><stop offset="1" stop-color="#38bdf8"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#gLogo)"/><path d="M9 10v12M12.5 10v12M16 10v12M20 10v12M23 10v12" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity=".95"/></svg><span class="id-nome">Controle de Estoque</span></div>
+  <div class="id"><img class="logo" src="icones/vm-logo-128.png" alt="" width="32" height="32"><span class="id-nome">VM Fragrâncias<small>Estoque</small></span></div>
   <button class="busca-rapida" id="bBusca" type="button"><span>Buscar produto</span><kbd>Ctrl K</kbd></button>
   <nav id="nav" aria-label="Telas">
+    <button class="nav-item" type="button" data-t="inicio"><svg class="ic" aria-hidden="true"><use href="#i-inicio"/></svg><span>Início</span></button>
     <button class="nav-item" type="button" data-t="bipar"><svg class="ic" aria-hidden="true"><use href="#i-bipar"/></svg><span>Bipar</span></button>
     <button class="nav-item extra" type="button" data-t="conf"><svg class="ic" aria-hidden="true"><use href="#i-conferir"/></svg><span>Conferir pedidos</span></button>
     <button class="nav-item extra" type="button" data-t="zer"><svg class="ic" aria-hidden="true"><use href="#i-zer"/></svg><span>Zerados</span></button>
     <button class="nav-item" type="button" data-t="estoque"><svg class="ic" aria-hidden="true"><use href="#i-estoque"/></svg><span>Estoque</span></button>
     <button class="nav-item" type="button" data-t="hist"><svg class="ic" aria-hidden="true"><use href="#i-hist"/></svg><span>Histórico</span></button>
-    <button class="nav-item" type="button" data-t="ranking"><svg class="ic" aria-hidden="true"><use href="#i-ranking"/></svg><span>Ranking</span></button>
+    <button class="nav-item extra" type="button" data-t="ranking"><svg class="ic" aria-hidden="true"><use href="#i-ranking"/></svg><span>Ranking</span></button>
     <span class="nav-sep extra" data-admin aria-hidden="true">Administração</span>
     <button class="nav-item extra" type="button" data-t="repo" data-admin><svg class="ic" aria-hidden="true"><use href="#i-repor"/></svg><span>Reposição</span></button>
     <button class="nav-item extra" type="button" data-t="rel" data-admin><svg class="ic" aria-hidden="true"><use href="#i-relatorio"/></svg><span>Relatório</span></button>
@@ -92,6 +102,13 @@
   <span id="rede" class="rede" role="status">Online</span>
 </header>
 <main>
+
+<section id="t-inicio" hidden>
+  <div class="in-topo"><div><h2 id="inSauda">Olá</h2><p id="inData" class="note"></p></div>
+    <div class="in-acoes"><button class="b" type="button" data-ir="conf"><svg class="ic" aria-hidden="true"><use href="#i-conferir"/></svg>Conferir pedidos</button><button class="b g" type="button" data-ir="bipar"><svg class="ic" aria-hidden="true"><use href="#i-bipar"/></svg>Bipar</button></div></div>
+  <div id="inCards" class="in-cards"></div>
+  <div id="inAtencao" class="card in-atencao" hidden></div>
+</section>
 
 <section id="t-bipar">
 <div class="bipar-grade">
@@ -402,6 +419,7 @@
   <div class="folha-itens">
     <button class="mais-item" type="button" data-t="conf"><svg class="ic" aria-hidden="true"><use href="#i-conferir"/></svg>Conferir pedidos</button>
     <button class="mais-item" type="button" data-t="zer"><svg class="ic" aria-hidden="true"><use href="#i-zer"/></svg>Zerados</button>
+    <button class="mais-item" type="button" data-t="ranking"><svg class="ic" aria-hidden="true"><use href="#i-ranking"/></svg>Ranking</button>
     <button class="mais-item" type="button" data-t="repo" data-admin><svg class="ic" aria-hidden="true"><use href="#i-repor"/></svg>Reposição</button>
     <button class="mais-item" type="button" data-t="rel" data-admin><svg class="ic" aria-hidden="true"><use href="#i-relatorio"/></svg>Relatório</button>
     <button class="mais-item" type="button" data-t="nota" data-admin><svg class="ic" aria-hidden="true"><use href="#i-nota"/></svg>Notas de compra</button>
@@ -484,6 +502,7 @@
 <script src="js/inventario.js"></script>
 <script src="js/usuarios.js"></script>
 <script src="js/aviso.js"></script>
+<script src="js/inicio.js"></script>
 <script src="js/main.js"></script>
 <script src="js/precos.js"></script>
 <script src="js/lucro.js"></script>

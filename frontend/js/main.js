@@ -1,6 +1,6 @@
 // Login, navegação entre abas e inicialização. Deve ser o último script carregado.
-const ABAS = ['bipar', 'conf', 'estoque', 'ranking', 'zer', 'repo', 'rel', 'nota', 'cadastro', 'hist', 'inv', 'usuarios'];
-const TITULOS = { bipar: 'Bipar', estoque: 'Estoque', ranking: 'Ranking de vendas', repo: 'Reposição', rel: 'Relatório', nota: 'Notas de compra', zer: 'Produtos zerados', conf: 'Conferir pedidos', cadastro: 'Cadastro', hist: 'Histórico', inv: 'Inventário', usuarios: 'Usuários' };
+const ABAS = ['inicio', 'bipar', 'conf', 'estoque', 'ranking', 'zer', 'repo', 'rel', 'nota', 'cadastro', 'hist', 'inv', 'usuarios'];
+const TITULOS = { inicio: 'Início', bipar: 'Bipar', estoque: 'Estoque', ranking: 'Ranking de vendas', repo: 'Reposição', rel: 'Relatório', nota: 'Notas de compra', zer: 'Produtos zerados', conf: 'Conferir pedidos', cadastro: 'Cadastro', hist: 'Histórico', inv: 'Inventário', usuarios: 'Usuários' };
 
 async function go(t) {
   if (!ehAdmin() && ['repo', 'rel', 'nota', 'cadastro', 'inv', 'usuarios'].includes(t)) t = 'bipar';
@@ -11,12 +11,13 @@ async function go(t) {
     if (b.dataset.t === t) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
   // No celular, Cadastro/Inventário/Usuários ficam no "Mais": ele aparece marcado quando uma delas está aberta.
-  $('#bMais').classList.toggle('on', ['conf', 'zer', 'repo', 'rel', 'nota', 'cadastro', 'inv', 'usuarios'].includes(t));
+  $('#bMais').classList.toggle('on', ['ranking', 'conf', 'zer', 'repo', 'rel', 'nota', 'cadastro', 'inv', 'usuarios'].includes(t));
   $('#tituloTela').textContent = TITULOS[t];
-  document.title = TITULOS[t] + ' · Controle de Estoque';
-  try { if (t !== 'bipar' && t !== 'hist' && t !== 'ranking' && t !== 'repo' && t !== 'rel' && t !== 'zer') await carregar(); } catch (e) { /* api() já trata sessão expirada */ }
+  document.title = TITULOS[t] + ' · VM Fragrâncias';
+  try { if (t !== 'bipar' && t !== 'inicio' && t !== 'hist' && t !== 'ranking' && t !== 'repo' && t !== 'rel' && t !== 'zer') await carregar(); } catch (e) { /* api() já trata sessão expirada */ }
   if (tab !== t) return; // o usuário trocou de aba enquanto carregava
   if (t === 'bipar') { recent(); $('#scan').focus(); marcarLeitor(); }
+  if (t === 'inicio') inicio();
   if (t === 'estoque') stock();
   if (t === 'cadastro') { kitRows(); kitList(); listaFornecedores(); }
   if (t === 'hist') hist();
@@ -99,7 +100,7 @@ async function entrar() {
   setMode('saida');
   // Carrega produtos e kits já na entrada: a bipagem usa os nomes (inclusive sem internet).
   try { await carregar(); } catch (e) { /* a aba Estoque tenta de novo */ }
-  await go('bipar');
+  await go('inicio');
   mostrarFila();
   enviarFila();
   avisoDoDia(); // administrador: no primeiro acesso do dia, o que está acabando
