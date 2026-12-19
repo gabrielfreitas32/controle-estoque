@@ -101,6 +101,41 @@ function confSaldoLado(antes, depois, rotulo) {
     (antes !== null ? `<span class="r-delta">${antes} → <b>${depois}</b></span>` : '') + '</div>';
 }
 
+
+// ---------- Produtos gêmeos ----------
+// Produtos quase iguais no nome, que só mudam numa palavra (Volume × Definição, Lata × Caixa, 50ml × 100ml).
+// São os que mais saem trocados: na conferência a diferença aparece destacada e o bipe do gêmeo tem aviso próprio.
+const GEM_VAZIAS = new Set(['de', 'da', 'do', 'das', 'dos', 'para', 'com', 'e', 'em', 'a', 'o']);
+function confPalavras(nome) {
+  const orig = String(nome || '').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const m = new Map();
+  for (const w of orig) { const n = confNorm(w); if (n.length >= 2 && !GEM_VAZIAS.has(n) && !m.has(n)) m.set(n, w); }
+  return m; // normalizada → como está escrita no nome
+}
+let gemCache = { n: -1, mapa: new Map() };
+function confGemeos(ean) {
+  const prods = Object.values(S.products);
+  if (gemCache.n !== prods.length) gemCache = { n: prods.length, mapa: new Map() };
+  if (gemCache.mapa.has(ean)) return gemCache.mapa.get(ean);
+  const eu = S.products[ean];
+  const res = [];
+  if (eu) {
+    const a = confPalavras(eu.name);
+    for (const o of prods) {
+      if (o.ean === ean) continue;
+      const b = confPalavras(o.name);
+      const meu = [...a.keys()].filter((w) => !b.has(w)), dele = [...b.keys()].filter((w) => !a.has(w));
+      const comum = a.size - meu.length;
+      if (meu.length !== 1 || dele.length !== 1 || comum < 3 || comum < 0.6 * Math.max(a.size, b.size)) continue;
+      res.push({ ean: o.ean, nome: o.name, meu: meu.map((w) => a.get(w)), dele: dele.map((w) => b.get(w)) });
+    }
+  }
+  res.splice(3);
+  gemCache.mapa.set(ean, res);
+  return res;
+}
+const gemTexto = (ws) => ws.join(' ');
+
 // ---------- Pedido aberto ----------
 function confFaltam() {
   if (!confAtual) return 0;
@@ -149,7 +184,9 @@ function confDesenharPedido() {
     `<ul class="cp-itens">${itens.map((i) => {
       const n = confAtual.lidos[i.ean] || 0;
       const ok = n >= i.quantidade;
-      return `<li class="${ok ? 'ok' : n ? 'parcial' : ''}"><span class="cp-q">${n}/${i.quantidade}</span><span class="cp-n"><b>${esc(i.nome)}</b><span class="note">${esc(i.ean)}${i.origens.length ? ' · ' + esc(i.origens.join(' + ')) : ''}</span></span><span class="cp-ok" aria-hidden="true">${ok ? '✓' : ''}</span></li>`;
+      const gem = confGemeos(i.ean);
+      const aviso = gem.length ? `<span class="cp-gem">Atenção, é <b>${esc(gemTexto(gem[0].meu))}</b>, não ${gem.map((g) => esc(gemTexto(g.dele))).join(' nem ')}</span>` : '';
+      return `<li class="${ok ? 'ok' : n ? 'parcial' : ''}${gem.length ? ' tem-gem' : ''}"><span class="cp-q">${n}/${i.quantidade}</span><span class="cp-n"><b>${esc(i.nome)}</b>${aviso}<span class="note">${esc(i.ean)}${i.origens.length ? ' · ' + esc(i.origens.join(' + ')) : ''}</span></span><span class="cp-ok" aria-hidden="true">${ok ? '✓' : ''}</span></li>`;
     }).join('')}</ul>` +
     (ignorados.length ? `<p class="note cp-fora">Fora do controle de estoque (não precisa bipar): ${ignorados.map((l) => esc(l.anuncio.slice(0, 50) + (l.variacao ? ' · ' + l.variacao : '')) + ' ×' + l.quantidade).join('; ')}</p>` : '') +
     (sv.length ? `<div class="cp-sv"><b>Sem vínculo com o estoque:</b><ul>${sv.map((l) => `<li>${esc(l.sku || '(sem SKU)')} · ${esc(l.anuncio.slice(0, 60))}${l.variacao ? ' · ' + esc(l.variacao) : ''} ×${l.quantidade}</li>`).join('')}</ul>${ehAdmin() ? '<p>Vincule no quadro "Anúncios sem vínculo", no fim da tela, e bipe a etiqueta de novo.</p>' : '<p>Peça a um administrador para vincular esse anúncio.</p>'}</div>` : '') +
@@ -171,7 +208,11 @@ async function confAbrir(codigo) {
   beep(1);
   if (d.sem_vinculo.length) confMsg('er', `Pedido ${d.pedido.id}: não dá para conferir ainda`, `${d.sem_vinculo.length} anúncio(s) sem vínculo com o estoque.`);
   else if (!d.itens.length) confMsg('pend', `Pedido ${d.pedido.id}`, 'Só tem itens fora do controle de estoque. Confira o pacote e clique em "Marcar como conferido".');
-  else confMsg('pend', `${d.itens.reduce((s, i) => s + i.quantidade, 0)} unidade(s) para bipar`, `${esc(d.pedido.loja)} · pedido ${esc(d.pedido.id)}`);
+  else {
+    const gem = d.itens.map((i) => [i, confGemeos(i.ean)]).filter(([, g]) => g.length);
+    const extra = gem.map(([i, g]) => `<p class="r-alerta"><span>Atenção, é <b>${esc(gemTexto(g[0].meu))}</b>, não ${g.map((x) => esc(gemTexto(x.dele))).join(' nem ')}: ${esc(i.nome)}</span></p>`).join('');
+    confMsg('pend', `${d.itens.reduce((s, i) => s + i.quantidade, 0)} unidade(s) para bipar`, `${esc(d.pedido.loja)} · pedido ${esc(d.pedido.id)}`, extra);
+  }
   confDesenharPedido();
 }
 
@@ -227,7 +268,15 @@ async function confCodigo(codigo) {
   const prod = find(codigo);
   if (!prod) { beep(0); confMsg('er', 'Código não cadastrado: ' + codigo, 'Esse produto não está no sistema.'); return; }
   const it = itens.find((i) => i.ean === prod.ean);
-  if (!it) { beep(0); confMsg('er', 'Não é deste pedido: ' + prod.name, 'Tire esse produto do pacote.'); return; }
+  if (!it) {
+    beep(0);
+    const troca = itens.map((i) => [i, confGemeos(i.ean).find((g) => g.ean === prod.ean)]).find(([, g]) => g);
+    if (troca) {
+      const [i, g] = troca;
+      confMsg('er', `Produto trocado: você bipou ${gemTexto(g.dele)}`, `O pedido é <b>${esc(gemTexto(g.meu))}</b>: ${esc(i.nome)}. Troque o produto no pacote.`);
+    } else confMsg('er', 'Não é deste pedido: ' + prod.name, 'Tire esse produto do pacote.');
+    return;
+  }
   const n = confAtual.lidos[it.ean] || 0;
   if (n >= it.quantidade) { beep(0); confMsg('er', 'Sobrando: ' + it.nome, `O pedido leva ${it.quantidade} e já foram bipados ${n}. Tire o excedente do pacote.`); return; }
   confAtual.lidos[it.ean] = n + 1;
