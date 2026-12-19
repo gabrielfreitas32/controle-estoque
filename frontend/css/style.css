@@ -846,3 +846,15 @@ button.b.perigo{color:var(--err);border-color:var(--err)}
 .cv-feitos{margin-top:16px}.cv-feitos summary{cursor:pointer;list-style:revert}.cv-feitos .note{margin:8px 0}
 #confFeitosBusca{margin:4px 0 10px;max-width:420px}
 #confFeitosTab td .sub{display:block;font-size:12px;color:var(--mut);margin-top:2px}
+
+/* Aviso do dia (administrador) */
+.av-dlg{width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 40px);overflow:auto}
+.av-dlg h2{margin:0 0 6px;font-size:18px}
+.av-tit{display:flex;align-items:center;gap:8px;font-size:14.5px;margin:16px 0 6px}
+.av-lista{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.av-lista li{display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:12px}
+.av-lista li .zer-resta{flex:none;min-width:34px;text-align:center}
+.av-lista li .sub{display:block;font-size:12.5px;color:var(--mut)}
+.av-acoes{flex-wrap:wrap;margin-top:16px}
+#zerAviso{margin-bottom:10px}
+.conf-fim .r-itens b.alerta{color:var(--warn)}

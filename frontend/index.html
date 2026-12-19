@@ -266,6 +266,7 @@
 
 <section id="t-zer" hidden>
   <!-- Zerados: pausar anúncio do que acabou e reativar o que voltou -->
+  <button class="b g mini" type="button" id="zerAviso" data-admin hidden>Ver o aviso do dia</button>
   <div id="zerArea"></div>
 </section>
 
@@ -438,6 +439,16 @@
   <div class="acoes"><button class="b g" id="cFechar" type="button">Fechar câmera</button></div>
 </dialog>
 
+<dialog id="dAviso" class="av-dlg" aria-labelledby="avTopo">
+  <h2 id="avTopo">Estoque baixo</h2>
+  <div id="avCorpo"></div>
+  <div class="acoes av-acoes">
+    <button class="b" id="avFechar" type="button">Ok, vi</button>
+    <button class="b g" id="avCopiar" type="button">Copiar para mandar</button>
+    <button class="b g" id="avZer" type="button">Zerados</button>
+    <button class="b g" id="avRepo" type="button">Reposição</button>
+  </div>
+</dialog>
 <dialog id="dEstorno">
   <form method="dialog" id="fEstorno">
     <h2>Estornar lançamento</h2>
@@ -472,6 +483,7 @@
 <script src="js/conferir.js"></script>
 <script src="js/inventario.js"></script>
 <script src="js/usuarios.js"></script>
+<script src="js/aviso.js"></script>
 <script src="js/main.js"></script>
 <script src="js/precos.js"></script>
 <script src="js/lucro.js"></script>

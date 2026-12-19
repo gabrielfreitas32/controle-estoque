@@ -102,6 +102,7 @@ async function entrar() {
   await go('bipar');
   mostrarFila();
   enviarFila();
+  avisoDoDia(); // administrador: no primeiro acesso do dia, o que está acabando
 }
 
 $('#lForm').addEventListener('submit', async (e) => {

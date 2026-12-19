@@ -11,6 +11,8 @@ const hhmm = (t) => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', m
 
 async function conferir() {
   marcarGrupo('#confFiltro', confFiltro);
+  zerAtualizarSelo(); // carrega quem é curva A, para o aviso de mais vendido acabando
+  carregar().catch(() => {}); // saldos atualizados (outro aparelho pode ter dado baixa)
   await confAtualizarLista();
   await confRetomar();
   if (ehAdmin()) confVinculos();
@@ -75,11 +77,28 @@ function confDesenharLista() {
 }
 
 // ---------- Resultado do bipe ----------
-function confMsg(tipo, titulo, info, extra = '') {
+function confMsg(tipo, titulo, info, extra = '', lado = '') {
   const f = $('#confFb');
   f.className = 'resultado ' + (tipo === 'ok' ? 'ok' : tipo === 'er' ? 'er' : tipo === 'fim' ? 'ok conf-fim' : 'pendente');
-  f.innerHTML = `<div class="r-txt"><p class="r-tipo">${esc(tipo === 'er' ? 'Atenção' : tipo === 'fim' ? 'Pedido conferido' : tipo === 'ok' ? 'Certo' : 'Pedido aberto')}</p><p class="r-nome">${esc(titulo)}</p>${info ? `<p class="r-info">${info}</p>` : ''}${extra}</div>`;
+  f.innerHTML = `<div class="r-txt"><p class="r-tipo">${esc(tipo === 'er' ? 'Atenção' : tipo === 'fim' ? 'Pedido conferido' : tipo === 'ok' ? 'Certo' : 'Pedido aberto')}</p><p class="r-nome">${esc(titulo)}</p>${info ? `<p class="r-info">${info}</p>` : ''}${extra}</div>${lado}`;
   piscar(f);
+}
+
+
+// Quantidade em estoque, como na tela Bipar: número grande e aviso quando vai zerar,
+// fica abaixo do mínimo ou é um mais vendido (curva A) acabando.
+function confAlerta(ean, saldo) {
+  const p = S.products[ean];
+  if (saldo <= 0) return 'Vai zerar o estoque. Pause os anúncios (tela Zerados).';
+  const a = zerAvisoCurvaA({ ean, saldo });
+  if (a) return a;
+  if (p && p.min > 0 && saldo <= p.min) return `Abaixo do mínimo de ${p.min}.`;
+  return '';
+}
+function confSaldoLado(antes, depois, rotulo) {
+  const alerta = depois <= 0;
+  return `<div class="r-saldo ${alerta ? 'alerta' : ''}"><span class="r-num">${depois}</span><span class="r-rot">${rotulo}</span>` +
+    (antes !== null ? `<span class="r-delta">${antes} → <b>${depois}</b></span>` : '') + '</div>';
 }
 
 // ---------- Pedido aberto ----------
@@ -163,8 +182,17 @@ async function confConcluir() {
   try {
     const r = await api('POST', '/pedidos/concluir', { id: pedido.id, bipes: confAtual.lidos });
     beep(1); setTimeout(() => beep(1), 160);
-    const baixas = r.baixas.map((b) => `${esc(b.nome)} ×${b.quantidade} (fica ${b.saldo})`).join('<br>');
-    confMsg('fim', `Pedido ${pedido.id} conferido`, baixas ? 'Baixa feita:<br>' + baixas : 'Sem produtos do estoque neste pedido.');
+    r.baixas.forEach((b) => { if (S.products[b.ean]) S.products[b.ean].qty = b.saldo; });
+    const alertas = r.baixas.map((b) => [b, confAlerta(b.ean, b.saldo)]).filter(([, a]) => a);
+    const avisos = alertas.map(([b, a]) => `<p class="r-alerta">${r.baixas.length > 1 ? esc(b.nome) + ': ' : ''}${esc(a)}</p>`).join('');
+    if (alertas.length) zerAtualizarSelo();
+    if (r.baixas.length === 1) {
+      const b = r.baixas[0];
+      confMsg('fim', b.nome, `Baixa de ${b.quantidade} un. · pedido ${esc(pedido.id)}`, avisos, confSaldoLado(b.saldo + b.quantidade, b.saldo, 'em estoque'));
+    } else if (r.baixas.length) {
+      const lista = `<ul class="r-itens">${r.baixas.map((b) => `<li><span>${esc(b.nome)} ×${b.quantidade}</span><b class="${confAlerta(b.ean, b.saldo) ? 'alerta' : ''}">${b.saldo}</b></li>`).join('')}</ul>`;
+      confMsg('fim', `Pedido ${pedido.id} conferido`, 'Baixa feita. Fica em estoque:', lista + avisos);
+    } else confMsg('fim', `Pedido ${pedido.id} conferido`, 'Sem produtos do estoque neste pedido.');
     confAtual = null;
     confDesenharPedido();
     confAtualizarLista();
@@ -205,7 +233,10 @@ async function confCodigo(codigo) {
   confAtual.lidos[it.ean] = n + 1;
   beep(1);
   const faltam = confFaltam();
-  confMsg('ok', it.nome, `${n + 1} de ${it.quantidade}${faltam ? ` · faltam ${faltam} unidade(s) no pedido` : ''}`);
+  const antes = prod.qty, depois = prod.qty - (n + 1);
+  const al = confAlerta(prod.ean, depois);
+  confMsg('ok', it.nome, `${n + 1} de ${it.quantidade}${faltam ? ` · faltam ${faltam} unidade(s) no pedido` : ''}`,
+    al ? `<p class="r-alerta">${esc(al)}</p>` : '', confSaldoLado(antes, depois, 'fica em estoque'));
   confDesenharPedido();
   if (!faltam) await confConcluir();
 }
