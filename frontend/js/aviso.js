@@ -38,7 +38,7 @@ async function avisoDoDia(forcar = false) {
   const forn = (i) => (i && i.fornecedor ? i.fornecedor : '');
   const det = (...p) => p.filter(Boolean).join(' · ');
   const hoje = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' });
-  const linhas = [`Estoque baixo · ${hoje}`];
+  const linhas = [];
   let html = '';
 
   linhas.push('', `MAIS VENDIDOS (curva A) acabando: ${acabando.length}`);
@@ -67,7 +67,7 @@ async function avisoDoDia(forcar = false) {
       return `<li><span class="zer-resta">${i.saldo}</span><span><b>${esc(i.nome)}</b><span class="sub">${esc(d)}</span></span></li>`;
     }).join('') + '</ul>' + (repor.length > 8 ? `<p class="note">E mais ${repor.length - 8} na tela Reposição.</p>` : '');
   }
-  avisoTexto = linhas.join('\n');
+  avisoTexto = avisoTextoPorFornecedor(acabando, zer, repor, porEan, hoje);
   $('#avTopo').textContent = `Bom dia, ${usuario.nome}. Antes de começar:`;
   $('#avCorpo').innerHTML = html;
   const dlg = $('#dAviso');
@@ -83,3 +83,33 @@ $('#avCopiar').onclick = async () => {
   setTimeout(() => { $('#avCopiar').textContent = 'Copiar para mandar'; }, 1500);
 };
 $('#zerAviso').onclick = () => avisoDoDia(true);
+
+// Texto para copiar e mandar: tudo separado por fornecedor (é com quem se faz o pedido).
+// Dentro de cada um: mais vendidos acabando, zerados e depois os outros para repor.
+function avisoTextoPorFornecedor(acabando, zer, repor, porEan, hoje) {
+  const SEM = 'Sem fornecedor';
+  const grupos = new Map();
+  const add = (forn, ordem, linha) => { const k = forn || SEM; if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push([ordem, linha]); };
+  for (const a of acabando) {
+    const d = [`curva A`, avDura(a.dias_restantes), a.a_caminho ? `${a.a_caminho} a caminho` : ''].filter(Boolean).join(' · ');
+    add(porEan[a.ean]?.fornecedor, a.nivel === 'urgente' ? 0 : 1, `${a.nivel === 'urgente' ? '🔴' : '🟡'} ${a.nome}${a.sku ? ` (${a.sku})` : ''}: restam ${a.saldo} · ${d}`);
+  }
+  for (const x of zer) {
+    const d = [x.curva === 'A' ? 'curva A' : '', `vendeu ${x.vendidos_30} em 30 dias`, x.pausado_em ? 'anúncios pausados' : 'pausar anúncios', porEan[x.ean]?.a_caminho ? `${porEan[x.ean].a_caminho} a caminho` : ''].filter(Boolean).join(' · ');
+    add(porEan[x.ean]?.fornecedor, x.curva === 'A' ? 0 : 2, `⚫ ${x.nome}${x.sku ? ` (${x.sku})` : ''}: zerado · ${d}`);
+  }
+  for (const i of repor) {
+    const d = [i.curva ? `curva ${i.curva}` : '', avDura(i.dias_restantes), i.a_caminho ? `${i.a_caminho} a caminho` : '', i.sugestao ? `comprar ${i.sugestao}` : ''].filter(Boolean).join(' · ');
+    add(i.fornecedor, 3, `• ${i.nome}${i.sku ? ` (${i.sku})` : ''}: restam ${i.saldo}${d ? ' · ' + d : ''}`);
+  }
+  if (!grupos.size) return `Estoque baixo · ${hoje}\n\nNada acabando hoje. Tudo certo.`;
+  // Fornecedor com mais vendido urgente primeiro; "Sem fornecedor" por último.
+  const chaves = [...grupos.keys()].sort((a, b) => (a === SEM) - (b === SEM)
+    || Math.min(...grupos.get(a).map((l) => l[0])) - Math.min(...grupos.get(b).map((l) => l[0])) || a.localeCompare(b, 'pt-BR'));
+  const partes = [`Estoque baixo · ${hoje}`, `🔴 curva A com ${zerLimites.urgente} ou menos · 🟡 curva A com ${zerLimites.atencao} ou menos · ⚫ zerado · • repor`];
+  for (const k of chaves) {
+    const ls = grupos.get(k).sort((a, b) => a[0] - b[0]).map((l) => l[1]);
+    partes.push('', `*${k.toUpperCase()}* (${ls.length})`, ...ls);
+  }
+  return partes.join('\n');
+}
